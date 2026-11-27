@@ -3,6 +3,7 @@ import { createApp } from '../../src/app.js'
 import { createAiRouter } from '../../src/ai/aiRouter.js'
 import { createFakeReader } from '../../src/ai/fakeReader.js'
 import { createFakeStorage } from '../../src/storage/fakeStorage.js'
+import { createFakeCleanChecker } from './fakeCleanChecker.js'
 import { testConfig } from './testConfig.js'
 
 export const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46])
@@ -17,7 +18,7 @@ export const ANSWER = {
 
 export const fp = (n) => String(n).padStart(64, '0')
 
-export function makeTestApp({ geminiResults = [], groqResults = [], countries = {}, config = {} } = {}) {
+export function makeTestApp({ geminiResults = [], groqResults = [], countries = {}, cleanResults = [], config = {} } = {}) {
   const clock = {
     time: Date.UTC(2026, 10, 27, 6),
     now() {
@@ -38,6 +39,7 @@ export function makeTestApp({ geminiResults = [], groqResults = [], countries = 
     if (address === '127.0.0.1') return 'IN'
     return null
   }
+  const cleanChecker = createFakeCleanChecker({ results: cleanResults })
   const aiRouter = createAiRouter({ gemini, groq, now: clock.now, log })
   const app = createApp({
     config: testConfig(config),
@@ -45,9 +47,10 @@ export function makeTestApp({ geminiResults = [], groqResults = [], countries = 
     aiRouter,
     countryOf,
     now: clock.now,
+    checkCleanedPhoto: cleanChecker,
     log,
   })
-  return { app, storage, gemini, groq, clock, logs }
+  return { app, storage, gemini, groq, clock, logs, cleanChecker }
 }
 
 export async function signUpSeller(app, email = 'seller@example.com') {

@@ -4,6 +4,7 @@ import { photoLimiter } from '../rateLimits.js'
 import { geminiAllowedFor } from '../geo/country.js'
 import { photoUpload, isJpeg, isFingerprint } from './upload.js'
 import { createPhotoReader } from './readPhoto.js'
+import { createPhotoCleaner } from './cleanPhoto.js'
 
 const BAD_UPLOAD = { error: 'Please upload a photo.' }
 
@@ -25,9 +26,32 @@ function replyFor(result) {
   }
 }
 
-export function photoRoutes({ config, storage, aiRouter, countryOf, now, log }) {
+function cleanReplyFor(result) {
+  switch (result.type) {
+    case 'cleaned':
+    case 'cached':
+      return [200, { cleanPhoto: result.cleanPhoto }]
+    case 'notFound':
+      return [404, { error: 'Photo not found. Please upload it again.' }]
+    case 'needsUpload':
+      return [409, { error: 'Please upload the photo again.' }]
+    case 'limit':
+      return [429, { error: 'Background removal is used up for today. You can still post with the original photo.' }]
+    default:
+      return [422, { error: "Couldn't remove the background for this photo." }]
+  }
+}
+
+export function photoRoutes({ config, storage, aiRouter, countryOf, now, log, checkCleanedPhoto }) {
   const router = express.Router()
   const reader = createPhotoReader({ storage, aiRouter, now, limits: config.limits, ownerUserId: config.ownerUserId, log })
+  const cleaner = createPhotoCleaner({
+    storage,
+    checkCleanedPhoto,
+    now,
+    limits: config.limits,
+    ownerUserId: config.ownerUserId,
+  })
 
   function receiveUpload(req, res, next) {
     photoUpload(req, res, (err) => {
@@ -64,6 +88,17 @@ export function photoRoutes({ config, storage, aiRouter, countryOf, now, log }) 
       )
 
       const [status, body] = replyFor(result)
+      res.status(status).json(body)
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/:analysisId/clean', requireAuth(config.jwtSecret), photoLimiter(), async (req, res, next) => {
+    try {
+      const result = await cleaner.clean({ sellerId: req.userId, analysisId: req.params.analysisId })
+      log(JSON.stringify({ event: 'photo_clean', result: result.type, status: result.type === 'failed' ? (result.status ?? null) : null }))
+      const [status, body] = cleanReplyFor(result)
       res.status(status).json(body)
     } catch (err) {
       next(err)
