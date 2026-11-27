@@ -139,6 +139,7 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Cloudinary does the cleaning, not our server.** Removing a background needs a heavy image model, and the free Render server is too small for that. Cloudinary does it when the picture is first asked for, and the result comes back as a JPEG on a white background.
 - **The cleaned addresses are signed, and the named transformations are not "allowed".** A named transformation is a saved recipe (`snapsell_nobg`, then `snapsell_thumb_white` or `snapsell_full_white`). Marking a recipe "allowed for strict transformations" would let anyone use it with an unsigned address, and every use of background removal costs free credits. So all three stay not allowed, and the server adds a signature (a code only it can make) to each address. Without the signature, Cloudinary refuses.
 - **Daily limits protect the free credits.** Each seller gets 2 cleanups a day and the whole app gets 3 (rolling 24 hours). The owner is exempt. The server counts only after a check: it fetches the signed small picture itself, and only an answer of 200 with an `image/` type counts as a success (a 423 means "still working", so it retries every 3 seconds for up to 30). A failed cleaning is never counted. A new upload resets `cleanedAt`, but `cleanups` is never reset, so uploading again cannot earn extra cleanups.
+- **Clean-ups take turns.** Inside the server, only one cleanup runs at a time, so nobody can slip past the daily limit by tapping many photos at once. In an interview: "The limit is checked and counted inside one queue, so many taps at the same moment cannot all pass the check before the count goes up."
 - **Interview question:** "Why does the server fetch the cleaned picture before it counts the cleanup?" Cloudinary makes the picture only when it is first requested, and it can fail. Checking first means the seller is charged a daily cleanup only when a real picture exists.
 
 ## Runbook: going live and keeping it up
@@ -177,7 +178,7 @@ This part is for the owner. Claude does not deploy, push or create accounts. Nev
    - `snapsell_thumb_white` = `b_white,c_pad,w_400,h_400,q_auto,f_jpg`
    - `snapsell_full_white` = `b_white,c_limit,w_1024,h_1024,q_auto,f_jpg`
 6. **None** of these three may be marked "Allowed for strict transformations". The script turns that off; do not tick it in the console. (This is the opposite of `snapsell_thumb` and `snapsell_full` above.)
-7. Two settings limit cleanups per rolling 24 hours (the owner is exempt). Put them in `server/.env` locally and in Render's Environment page: `SELLER_DAILY_CLEANUPS=2` and `APP_DAILY_CLEANUPS=3`.
+7. Two settings limit cleanups per rolling 24 hours (the owner is exempt). Put them in `server/.env` locally and in Render's Environment page: `SELLER_DAILY_CLEANUPS=2` and `APP_DAILY_CLEANUPS=3`. Setting either one to `0` turns background removal off for everyone except the owner account.
 
 ### D. Still to do before going live: AI keys
 
@@ -264,6 +265,8 @@ Do this right after the first (failed) deploy in section F, then redeploy there.
    - `provider` is `groq` with country `IN`: find the Gemini `ai_error` line just above it, and look up its `status` in the table below.
    - `ipMatchesCloudflare` is `false`: **stop.** The `trust proxy` hop count is wrong for Render.
    - `ipMatchesCloudflare` is `null`: the request had no `cf-connecting-ip` header. That is normal on your own computer. On Render it should be `true`; if it is `null` there, ask Claude.
+4. Background removal: on the live site, tap "Remove background" once on a real photo. Expected: the white-background photo shows, and the Render log has a `photo_clean` line with `"result":"cleaned"`.
+5. Billing check: the day after the first real cleanup, open Cloudinary → Usage. Expect about 75 transformations for each cleaned photo. If it is about 150, halve `APP_DAILY_CLEANUPS`.
 
 What the error lines in the log mean:
 
@@ -276,6 +279,11 @@ What the error lines in the log mean:
 | `{"event":"ai_error","ai":"gemini","status":null}` | A timeout, or a reply that could not be read. |
 | `{"event":"ai_blocked","ai":"gemini"}` | Gemini's safety check refused the photo. |
 | `{"event":"upload_failed","status":...}` | The photo could not be saved. Check the Cloudinary keys and settings. |
+| `{"event":"photo_clean",...,"result":"cleaned"}` or `"result":"cached"` | Normal. |
+| `{"event":"photo_clean",...,"result":"limit"}` | The daily limit is reached. |
+| `{"event":"photo_clean",...,"result":"failed","status":401}` | A signature or strict-setting problem. |
+| `{"event":"photo_clean",...,"result":"failed","status":400}` or `404` | The named transformations are missing. Run `npm run setup:clean-photos` in `server/`. |
+| `{"event":"photo_clean",...,"result":"failed","status":null}` | Cloudinary took longer than 30 s or didn't answer. |
 
 ### L. Cold-start check
 
@@ -312,6 +320,7 @@ Home IP addresses change. When your local server cannot reach the database:
 1. In one terminal: `cd server`, then `npm run dev`.
 2. In a second terminal: `cd client`, then `cp .env.example .env` (once), then `npm run dev`.
 3. Open http://localhost:5173.
+4. Background removal on your computer uses the same Cloudinary credits as the live site. The owner account (`OWNER_USER_ID`) is not limited, so be careful when you test with it.
 
 `client/.env` tells the website where the server is (`VITE_API_URL=http://localhost:3000`). Without it, the pages can't reach the server.
 
