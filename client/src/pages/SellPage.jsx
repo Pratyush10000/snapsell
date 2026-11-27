@@ -5,7 +5,8 @@ import { fingerprintFile } from '../photo/fingerprint.js'
 import { shrinkToJpeg, UnreadablePhotoError } from '../photo/shrink.js'
 
 export default function SellPage() {
-  const [lists, setLists] = useState({ categories: [], conditions: [] })
+  const [lists, setLists] = useState(null)
+  const [listsError, setListsError] = useState('')
   const [reading, setReading] = useState(false)
   const [readError, setReadError] = useState('')
   const [analysisId, setAnalysisId] = useState(null)
@@ -17,11 +18,18 @@ export default function SellPage() {
   const navigate = useNavigate()
   const mounted = useRef(true)
 
+  function loadLists() {
+    setListsError('')
+    api.get('/api/lists').then((result) => {
+      if (!mounted.current) return
+      if (result.ok) setLists(result.data)
+      else setListsError(errorMessage(result))
+    })
+  }
+
   useEffect(() => {
     mounted.current = true
-    api.get('/api/lists').then((result) => {
-      if (mounted.current && result.ok) setLists(result.data)
-    })
+    loadLists()
     return () => { mounted.current = false }
   }, [])
 
@@ -31,6 +39,7 @@ export default function SellPage() {
 
   async function handleFile(event) {
     const file = event.target.files[0]
+    event.target.value = ''
     if (!file) return
     setReading(true)
     setReadError('')
@@ -101,10 +110,13 @@ export default function SellPage() {
       <h1>Sell something</h1>
       <p>Photos are read by Google's or Groq's AI. Don't upload photos of people or documents.</p>
       <label htmlFor="photo">Photo</label>
-      <input id="photo" type="file" accept="image/*" disabled={reading} onChange={handleFile} />
+      <input id="photo" type="file" accept="image/*" disabled={reading || !lists} onChange={handleFile} />
+      {listsError && (
+        <p role="alert">{listsError} <button type="button" onClick={loadLists}>Try again</button></p>
+      )}
       {reading && <p>Reading your photo…</p>}
       {readError && <p role="alert">{readError}</p>}
-      {analysisId && (
+      {analysisId && lists && (
         <form onSubmit={handleSubmit}>
           {notice && <p>{notice}</p>}
           <label htmlFor="title">Title</label>

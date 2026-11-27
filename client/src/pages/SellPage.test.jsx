@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest'
-import { render as rtlRender, screen, fireEvent } from '@testing-library/react'
+import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { SessionProvider } from '../SessionContext.jsx'
 import SellPage from './SellPage.jsx'
@@ -16,25 +16,28 @@ const render = () => rtlRender(<SessionProvider><MemoryRouter initialEntries={['
 const ANSWER = { title: 'Wooden study table', description: 'Solid wood, 2 drawers.', category: 'Furniture', condition: 'Good', price: 1500 }
 const lists = { ok: true, status: 200, data: { categories: ['Furniture', 'Other'], conditions: ['Good', 'Fair'] } }
 const readOk = { ok: true, status: 200, data: { analysisId: 'a1', fields: ANSWER, blankFields: [], provider: 'gemini', photo: { thumbUrl: 't', fullUrl: 'f' }, message: null } }
-const pick = () => fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [new File(['raw'], 'IMG_1.jpg', { type: 'image/jpeg' })] } })
+const pick = async () => {
+  await waitFor(() => expect(screen.getByLabelText('Photo').disabled).toBe(false))
+  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [new File(['raw'], 'IMG_1.jpg', { type: 'image/jpeg' })] } })
+}
 
 it('reads the photo, shows progress and fills the form', async () => {
   api.get.mockResolvedValueOnce(lists); let finish; api.postForm.mockReturnValueOnce(new Promise((r) => { finish = r }))
-  render(); pick()
+  render(); await pick()
   expect(await screen.findByText('Reading your photo…')).toBeTruthy(); expect(screen.getByLabelText('Photo').disabled).toBe(true)
   finish(readOk)
   expect((await screen.findByLabelText('Title')).value).toBe('Wooden study table'); expect(screen.getByLabelText('Price ₹').value).toBe('1500')
 })
 it('fingerprints the original file and sends the shrunk photo', async () => {
   api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(readOk)
-  render(); pick(); await screen.findByLabelText('Title')
+  render(); await pick(); await screen.findByLabelText('Title')
   expect(fingerprintFile.mock.calls[0][0].name).toBe('IMG_1.jpg'); expect(shrinkToJpeg.mock.calls[0][0].name).toBe('IMG_1.jpg')
   const fd = api.postForm.mock.calls[0][1]; expect(fd.get('fingerprint')).toBe('f'.repeat(64)); expect(fd.get('photo')).toBeInstanceOf(Blob)
 })
 it('posts the record ID with the edited fields', async () => {
   api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(readOk)
   api.post.mockResolvedValueOnce({ ok: true, status: 201, data: { id: 'l1' } })
-  render(); pick()
+  render(); await pick()
   fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Teak study table' } })
   fireEvent.click(screen.getByRole('button', { name: 'Post listing' }))
   expect(await screen.findByText('Listing page')).toBeTruthy()
@@ -43,7 +46,7 @@ it('posts the record ID with the edited fields', async () => {
 it('shows the limit message', async () => {
   api.get.mockResolvedValueOnce(lists)
   api.postForm.mockResolvedValueOnce({ ok: false, status: 429, data: { error: "You've reached today's limit for new photos." } })
-  render(); pick()
+  render(); await pick()
   expect(await screen.findByText("You've reached today's limit for new photos.")).toBeTruthy(); expect(screen.queryByLabelText('Title')).toBeNull()
 })
 it('shows the fill-in-by-hand message when the AI failed', async () => {
@@ -52,17 +55,25 @@ it('shows the fill-in-by-hand message when the AI failed', async () => {
     fields: { title: '', description: '', category: '', condition: '', price: null },
     blankFields: ['title', 'description', 'category', 'condition', 'price'],
     message: "We couldn't read this photo. Please fill in the details yourself." } })
-  render(); pick()
+  render(); await pick()
   expect(await screen.findByText("We couldn't read this photo. Please fill in the details yourself.")).toBeTruthy()
   expect(screen.getByLabelText('Title').value).toBe('')
 })
 it("explains when the browser can't open the photo", async () => {
   api.get.mockResolvedValueOnce(lists); shrinkToJpeg.mockRejectedValueOnce(new UnreadablePhotoError())
-  render(); pick()
+  render(); await pick()
   expect(await screen.findByText("Your browser can't open this photo. Please choose a JPEG or PNG photo.")).toBeTruthy()
 })
 it('disables Post while posting', async () => {
   api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(readOk); api.post.mockReturnValueOnce(new Promise(() => {}))
-  render(); pick(); fireEvent.click(await screen.findByRole('button', { name: 'Post listing' }))
+  render(); await pick(); fireEvent.click(await screen.findByRole('button', { name: 'Post listing' }))
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Post listing' }).disabled).toBe(true))
+})
+it('shows a list error and lets the seller try again', async () => {
+  api.get.mockResolvedValueOnce({ ok: false, status: 0, data: null }).mockResolvedValueOnce(lists)
+  render()
+  expect(await screen.findByText(/Can't reach the server/)).toBeTruthy()
+  expect(screen.getByLabelText('Photo').disabled).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(screen.getByLabelText('Photo').disabled).toBe(false))
 })
