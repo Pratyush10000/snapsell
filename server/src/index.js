@@ -2,11 +2,24 @@ import mongoose from 'mongoose'
 import { loadConfig } from './config.js'
 import { connectDb } from './db.js'
 import { createApp } from './app.js'
+import { createGeminiReader } from './ai/geminiReader.js'
+import { createGroqReader } from './ai/groqReader.js'
+import { createFakeReader } from './ai/fakeReader.js'
+import { createAiRouter } from './ai/aiRouter.js'
+import { createCloudinaryStorage } from './storage/cloudinaryStorage.js'
+import { createCountryLookup } from './geo/country.js'
 
 const config = loadConfig(process.env)
 await connectDb(config.mongoUri)
 await mongoose.syncIndexes()
-const app = createApp({ config })
+
+const gemini = config.aiMode === 'real' ? createGeminiReader(config.gemini) : createFakeReader({ name: 'fake' })
+const groq = config.aiMode === 'real' ? createGroqReader(config.groq) : createFakeReader({ name: 'fake' })
+const aiRouter = createAiRouter({ gemini, groq, now: Date.now })
+const storage = createCloudinaryStorage(config.cloudinary)
+const countryOf = createCountryLookup({ isProduction: config.isProduction })
+
+const app = createApp({ config, storage, aiRouter, countryOf })
 
 app.listen(config.port, () => {
   console.log(`SnapSell server listening on port ${config.port}`)

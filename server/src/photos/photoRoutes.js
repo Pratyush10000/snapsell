@@ -1,0 +1,73 @@
+import express from 'express'
+import { requireAuth } from '../auth/requireAuth.js'
+import { photoLimiter } from '../rateLimits.js'
+import { geminiAllowedFor } from '../geo/country.js'
+import { photoUpload, isJpeg, isFingerprint } from './upload.js'
+import { createPhotoReader } from './readPhoto.js'
+
+const BAD_UPLOAD = { error: 'Please upload a photo.' }
+
+function replyFor(result) {
+  switch (result.type) {
+    case 'form': {
+      const { analysisId, fields, blankFields, provider, photo, message } = result
+      return [200, { analysisId, fields, blankFields, provider, photo, message }]
+    }
+    case 'busy':
+      return [409, { error: 'This photo is still being read.' }]
+    case 'refused':
+      return [422, { error: "This photo can't be used." }]
+    case 'limit':
+      if (result.reason === 'seller') return [429, { error: "You've reached today's limit for new photos." }]
+      return [429, { error: "SnapSell is a free demo and has used today's photo limit. Please try again tomorrow." }]
+    default:
+      return [502, { error: "We couldn't save your photo. Please try again." }]
+  }
+}
+
+export function photoRoutes({ config, storage, aiRouter, countryOf, now, log }) {
+  const router = express.Router()
+  const reader = createPhotoReader({ storage, aiRouter, now, limits: config.limits, ownerUserId: config.ownerUserId })
+
+  function receiveUpload(req, res, next) {
+    photoUpload(req, res, (err) => {
+      if (!err) return next()
+      if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'This photo is too big.' })
+      res.status(400).json(BAD_UPLOAD)
+    })
+  }
+
+  router.post('/read', requireAuth(config.jwtSecret), photoLimiter(), receiveUpload, async (req, res, next) => {
+    try {
+      const jpeg = req.file?.buffer
+      const fingerprint = req.body?.fingerprint
+      if (!isJpeg(jpeg) || !isFingerprint(fingerprint)) return res.status(400).json(BAD_UPLOAD)
+
+      const country = countryOf(req.ip ?? '')
+      const result = await reader.read({
+        sellerId: req.userId,
+        fingerprint,
+        jpeg,
+        geminiAllowed: geminiAllowedFor(country),
+      })
+
+      const cloudflareIp = req.get('cf-connecting-ip')
+      log(
+        JSON.stringify({
+          event: 'photo_read',
+          result: result.type,
+          provider: result.type === 'form' ? result.provider : null,
+          country,
+          ipMatchesCloudflare: cloudflareIp === undefined ? null : req.ip === cloudflareIp,
+        }),
+      )
+
+      const [status, body] = replyFor(result)
+      res.status(status).json(body)
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  return router
+}

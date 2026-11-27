@@ -1,0 +1,97 @@
+import { describe, it, expect, beforeAll, afterEach, afterAll, vi } from 'vitest'
+import request from 'supertest'
+import { PhotoAnalysis } from '../src/photos/photoAnalysisModel.js'
+import { makeTestApp, signUpSeller, JPEG, ANSWER, fp } from './helpers/testApp.js'
+import { startTestDb, clearTestDb, stopTestDb } from './helpers/testDb.js'
+
+beforeAll(startTestDb); afterEach(clearTestDb); afterAll(stopTestDb)
+const read = (app, token, { fingerprint = fp(1), file = JPEG, xff } = {}) => {
+  const r = request(app).post('/api/photos/read').set('Authorization', `Bearer ${token}`)
+  if (xff) r.set('X-Forwarded-For', xff)
+  return r.field('fingerprint', fingerprint).attach('photo', file, 'photo.jpg')
+}
+
+describe('POST /api/photos/read', () => {
+  it('reads a new photo with Gemini and returns the filled form', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ANSWER }] }); const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token)
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ fields: ANSWER, blankFields: [], provider: 'gemini', message: null, analysisId: expect.any(String) })
+    expect(res.body.photo.thumbUrl).toContain('t_snapsell_thumb'); expect(t.storage.uploads).toHaveLength(1)
+    const line = JSON.parse(t.logs[0])
+    expect(line).toMatchObject({ event: 'photo_read', result: 'form', provider: 'gemini' })
+    expect(t.logs[0]).not.toContain('127.0.0.1'); expect(t.logs[0]).not.toContain('::1')
+  })
+  it('reuses the saved answer for the same photo without calling the AI or uploading again', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app)
+    const a = await read(t.app, token); const b = await read(t.app, token)
+    expect(b.body.analysisId).toBe(a.body.analysisId); expect(t.gemini.calls).toBe(1); expect(t.storage.uploads).toHaveLength(1)
+  })
+  it('two identical uploads at once make one AI call', async () => {
+    let release; const slow = new Promise((r) => { release = () => r({ kind: 'answer', raw: ANSWER }) })
+    const t = makeTestApp({ geminiResults: [slow] }); const { token } = await signUpSeller(t.app)
+    const first = read(t.app, token).then((r) => r)
+    await vi.waitFor(() => expect(t.gemini.calls).toBe(1))
+    const second = await read(t.app, token); release()
+    expect(second.status).toBe(409); expect(second.body).toEqual({ error: 'This photo is still being read.' })
+    expect((await first).status).toBe(200); expect(t.gemini.calls).toBe(1); expect(t.storage.uploads).toHaveLength(1)
+  })
+  it('retries a read stuck for more than 2 minutes', async () => {
+    const t = makeTestApp(); const { token, userId } = await signUpSeller(t.app)
+    await PhotoAnalysis.create({ seller: userId, fingerprint: fp(1), status: 'reading', triedAt: new Date(t.clock.now() - 3 * 60_000), photo: { publicId: 'fake/9', version: 1 } })
+    const res = await read(t.app, token)
+    expect(res.status).toBe(200); expect(t.gemini.calls).toBe(1); expect(t.storage.uploads).toHaveLength(0)
+  })
+  it('refuses a photo Gemini blocks, deletes it and never asks Groq', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'blocked' }] }); const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token)
+    expect(res.status).toBe(422); expect(res.body).toEqual({ error: "This photo can't be used." })
+    expect(t.storage.removed).toEqual(['fake/1']); expect(t.groq.calls).toBe(0)
+    expect(await PhotoAnalysis.findOne()).toMatchObject({ status: 'refused', photo: null })
+    expect((await read(t.app, token)).status).toBe(422); expect(t.gemini.calls).toBe(1)
+  })
+  it('lets the seller fill in by hand when both AIs fail, and retries next time', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'error', status: 500 }], groqResults: [{ kind: 'error', status: 500 }] })
+    const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token)
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ provider: null, message: "We couldn't read this photo. Please fill in the details yourself.",
+      blankFields: ['title', 'description', 'category', 'condition', 'price'], fields: { title: '', price: null } })
+    await read(t.app, token); expect(t.gemini.calls).toBe(2); expect(t.storage.uploads).toHaveLength(1)
+  })
+  it('blanks only the invalid fields', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: { ...ANSWER, category: 'Gadgets' } }] }); const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token)
+    expect(res.body.blankFields).toEqual(['category']); expect(res.body.fields.category).toBe(''); expect(t.groq.calls).toBe(0)
+  })
+  it('stops at the seller limit before uploading', async () => {
+    const t = makeTestApp({ config: { SELLER_DAILY_PHOTOS: '1' } }); const { token } = await signUpSeller(t.app)
+    await read(t.app, token, { fingerprint: fp(1) })
+    const res = await read(t.app, token, { fingerprint: fp(2) })
+    expect(res.status).toBe(429); expect(res.body).toEqual({ error: "You've reached today's limit for new photos." })
+    expect(t.storage.uploads).toHaveLength(1); expect(t.gemini.calls).toBe(1)
+  })
+  it('sends visitors outside the Gemini list to Groq only', async () => {
+    const t = makeTestApp({ countries: { '81.2.69.160': 'GB' } }); const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token, { xff: '81.2.69.160' })
+    expect(res.body.provider).toBe('groq'); expect(t.gemini.calls).toBe(0)
+  })
+  it('a faked left-most X-Forwarded-For entry does not change the country', async () => {
+    const t = makeTestApp({ countries: { '49.36.0.1': 'IN', '81.2.69.160': 'GB' } }); const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token, { xff: '49.36.0.1, 81.2.69.160' })
+    expect(res.body.provider).toBe('groq')
+  })
+  it('marks the record failed when the upload fails, and uploads again next time', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app); t.storage.failNextUpload()
+    const res = await read(t.app, token)
+    expect(res.status).toBe(502); expect(await PhotoAnalysis.findOne()).toMatchObject({ status: 'failed', photo: null })
+    expect((await read(t.app, token)).status).toBe(200)
+  })
+  it('checks the upload', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app)
+    expect((await read(t.app, token, { file: Buffer.from([0x89, 0x50, 0x4e, 0x47]) })).body).toEqual({ error: 'Please upload a photo.' })
+    expect((await read(t.app, token, { fingerprint: 'xyz' })).status).toBe(400)
+    expect((await read(t.app, token, { file: Buffer.concat([JPEG, Buffer.alloc(2 * 1024 * 1024)]) })).status).toBe(413)
+    expect((await request(t.app).post('/api/photos/read')).status).toBe(401)
+  })
+})

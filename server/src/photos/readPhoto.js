@@ -1,0 +1,109 @@
+import { PhotoAnalysis } from './photoAnalysisModel.js'
+import { checkLimits } from './limits.js'
+import { checkAiAnswer, FIELDS, EMPTY_FIELDS } from '../listings/listingRules.js'
+
+export const STALE_READING_MS = 120_000
+const FAILED_MESSAGE = "We couldn't read this photo. Please fill in the details yourself."
+
+export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId }) {
+  function form(rec, message) {
+    return {
+      type: 'form',
+      analysisId: String(rec._id),
+      fields: rec.answer ? rec.answer.toObject() : EMPTY_FIELDS,
+      blankFields: rec.blankFields,
+      provider: rec.provider,
+      photo: storage.urls(rec.photo),
+      message,
+    }
+  }
+
+  async function uploadInto(rec, jpeg) {
+    try {
+      rec.photo = await storage.upload(jpeg)
+      await rec.save()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function claim({ sellerId, fingerprint, rec }) {
+    if (rec) {
+      return await PhotoAnalysis.findOneAndUpdate(
+        { _id: rec._id, status: rec.status, triedAt: rec.triedAt },
+        { status: 'reading', triedAt: new Date(now()) },
+        { returnDocument: 'after' },
+      )
+    }
+    try {
+      return await PhotoAnalysis.create({ seller: sellerId, fingerprint, status: 'reading', triedAt: new Date(now()) })
+    } catch (err) {
+      if (err.code === 11000) return null
+      throw err
+    }
+  }
+
+  async function read({ sellerId, fingerprint, jpeg, geminiAllowed }) {
+    let claimed = null
+
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const rec = await PhotoAnalysis.findOne({ seller: sellerId, fingerprint })
+
+      if (rec?.status === 'done') {
+        if (!rec.photo && !(await uploadInto(rec, jpeg))) return { type: 'uploadFailed' }
+        return form(rec, null)
+      }
+      if (rec?.status === 'refused') return { type: 'refused' }
+      if (rec?.status === 'reading' && now() - rec.triedAt < STALE_READING_MS) return { type: 'busy' }
+
+      const limit = await checkLimits({
+        sellerId,
+        ownerUserId,
+        now: now(),
+        sellerDailyPhotos: limits.sellerDailyPhotos,
+        appDailyPhotos: limits.appDailyPhotos,
+      })
+      if (!limit.ok) return { type: 'limit', reason: limit.reason }
+
+      claimed = await claim({ sellerId, fingerprint, rec })
+      if (claimed) break
+    }
+    if (!claimed) return { type: 'busy' }
+
+    if (!claimed.photo && !(await uploadInto(claimed, jpeg))) {
+      claimed.status = 'failed'
+      await claimed.save()
+      return { type: 'uploadFailed' }
+    }
+
+    const result = await aiRouter.read(jpeg, { geminiAllowed })
+
+    if (result.status === 'refused') {
+      await storage.remove(claimed.photo.publicId)
+      claimed.photo = null
+      claimed.status = 'refused'
+      await claimed.save()
+      return { type: 'refused' }
+    }
+
+    if (result.status === 'failed') {
+      claimed.status = 'failed'
+      claimed.answer = null
+      claimed.blankFields = FIELDS
+      claimed.provider = null
+      await claimed.save()
+      return form(claimed, FAILED_MESSAGE)
+    }
+
+    const { fields, blankFields } = checkAiAnswer(result.raw)
+    claimed.status = 'done'
+    claimed.answer = fields
+    claimed.blankFields = blankFields
+    claimed.provider = result.provider
+    await claimed.save()
+    return form(claimed, null)
+  }
+
+  return { read }
+}
