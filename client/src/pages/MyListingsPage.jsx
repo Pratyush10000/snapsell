@@ -5,6 +5,7 @@ import ListingCard from '../components/ListingCard.jsx'
 export default function MyListingsPage() {
   const [listings, setListings] = useState(null)
   const [error, setError] = useState('')
+  const [deletingId, setDeletingId] = useState(null)
 
   useEffect(() => {
     let ignore = false
@@ -17,8 +18,11 @@ export default function MyListingsPage() {
   }, [])
 
   async function remove(id) {
+    if (deletingId) return
     if (!window.confirm('Delete this listing? Its photo will be removed.')) return
+    setDeletingId(id)
     const result = await api.del('/api/listings/' + id)
+    setDeletingId(null)
     if (result.ok) {
       setError('')
       setListings((old) => old.filter((listing) => listing.id !== id))
@@ -37,7 +41,7 @@ export default function MyListingsPage() {
         <ul className="listing-grid">
           {listings.map((listing) => (
             <ListingCard key={listing.id} listing={listing}>
-              <button onClick={() => remove(listing.id)}>Delete</button>
+              <button disabled={deletingId === listing.id} onClick={() => remove(listing.id)}>Delete</button>
             </ListingCard>
           ))}
         </ul>
