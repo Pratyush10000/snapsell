@@ -8,3 +8,13 @@
 - **The health check is for the waking banner.** Free hosting puts the server to sleep when nobody visits. The website asks `/api/health` and, if there is no answer after a few seconds, shows "Waking up the server, about a minute…".
 - **Vitest and supertest test the server without a browser.** Vitest runs the tests. supertest calls the app directly in memory, as if a browser had asked, and checks the answer. No port is opened and nothing is clicked.
 - **Interview question:** "Why does your server crash on start-up if a setting is missing?" Because a loud failure when it starts is better than a quiet mistake when a real user shows up.
+
+## Step 2: Database connection and test guard
+
+- **MongoDB Atlas M0** is the free online database we will use. MongoDB stores data as documents (like JSON objects). M0 is the free size, with 512 MB of space.
+- **There are three databases with three names:** `snapsell` is the live one, `snapsell_dev` is the one on your laptop, and `snapsell_test` is only for tests. Keeping them apart means a mistake while building can never touch real users' data.
+- **`connectDb` refuses a connection string with no database name.** Without a name, MongoDB quietly picks a default one, and data would land in the wrong place. A loud error at start-up is better.
+- **Tests run on an in-memory MongoDB** (`mongodb-memory-server`). It starts a real, empty MongoDB inside your computer's memory for each test run and throws it away after. Tests are fast, free and never need the internet after the first download. That first download is saved inside this project, in `server/node_modules/.cache`.
+- **The guard stops tests from wiping real data.** Tests clear collections between runs. `assertTestDbName` throws an error unless the database name ends in `_test`, so a test can never be pointed at `snapsell` or `snapsell_dev` by mistake.
+- **`syncIndexes`** tells MongoDB to make the real indexes match the ones written in our code (an index is like the index at the back of a book: it makes searches fast). The server does it once at start-up, before it begins listening.
+- **Interview question:** "How do you make sure your tests can't delete production data?" Tests use a separate in-memory database, and a guard refuses to run unless the database name ends in `_test`.
