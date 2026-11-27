@@ -1,13 +1,19 @@
 import express from 'express'
+import cors from 'cors'
+import { authLimiter } from './rateLimits.js'
+import { authRoutes } from './auth/authRoutes.js'
 
 export function createApp({ config, storage, aiRouter, countryOf, now = Date.now }) {
   const app = express()
   app.set('trust proxy', 1)
-  app.use(express.json())
+  app.use(cors({ origin: [config.clientOrigin] }))
+  app.use(express.json({ limit: '20kb' }))
 
   app.get('/api/health', (req, res) => {
     res.json({ ok: true })
   })
+
+  app.use('/api/auth', authLimiter(), authRoutes(config))
 
   // Later tasks mount their routes here, above the two final handlers.
 

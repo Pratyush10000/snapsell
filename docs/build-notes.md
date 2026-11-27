@@ -18,3 +18,13 @@
 - **The guard stops tests from wiping real data.** Tests clear collections between runs. `assertTestDbName` throws an error unless the database name ends in `_test`, so a test can never be pointed at `snapsell` or `snapsell_dev` by mistake.
 - **`syncIndexes`** tells MongoDB to make the real indexes match the ones written in our code (an index is like the index at the back of a book: it makes searches fast). The server does it once at start-up, before it begins listening.
 - **Interview question:** "How do you make sure your tests can't delete production data?" Tests use a separate in-memory database, and a guard refuses to run unless the database name ends in `_test`.
+
+## Step 3: Accounts: sign up, log in, token check
+
+- **Hashing** turns a password into a long scrambled string that cannot be turned back. We store only the scramble (`passwordHash`), never the password. At log-in we scramble what the person typed and compare. We use **bcrypt** with cost 10: each step up doubles the work, so a thief guessing passwords is slowed down. Cost 10 is slow enough to hurt a thief but fast enough for Render's tiny 0.1 CPU.
+- **A JWT token** is a small signed note that says "this is user 123, valid for 7 days". The server signs it with `JWT_SECRET`, so nobody can fake one. After log-in the browser keeps it and sends it back in an `Authorization` header on each request. `requireAuth` checks it and answers "Please log in again." if it is missing, wrong or expired.
+- **Why a header and not a cookie:** the website (Vercel) and the server (Render) have different addresses, and Safari blocks cookies between different sites. A header works everywhere.
+- **`trust proxy 1`** tells Express that exactly one helper (Render's front door) sits in front of it, so it should believe only that helper's note about who the visitor is. Without it, a person could fake the `X-Forwarded-For` header to look like a new visitor on every try and dodge the log-in limit. The test proves faking does not work.
+- **Limits and CORS:** log-in and sign-up allow 20 tries per 15 minutes per visitor address, which slows password guessing. CORS lets only our own website (`CLIENT_ORIGIN`) call the server from a browser. Request bodies are capped at 20 KB.
+- **The 18+ box:** Gemini's terms say the people using it must be adults, so sign-up refuses anyone who does not tick it.
+- **Interview question:** "How do you stop someone guessing passwords?" Passwords are stored as bcrypt hashes, and log-in and sign-up are rate limited per visitor address. `trust proxy 1` makes sure the address cannot be faked.
