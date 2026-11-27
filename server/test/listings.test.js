@@ -84,6 +84,26 @@ describe('listings', () => {
     expect((await request(t.app).get('/api/listings/mine').set(auth(a.token))).body.listings).toHaveLength(1)
     expect((await request(t.app).get('/api/listings/mine').set(auth(b.token))).body.listings).toHaveLength(0)
   })
+  const cleanIt = (app, token, id) => request(app).post(`/api/photos/${id}/clean`).set(auth(token)).send({})
+  it('posts with the cleaned photo, and buyers see the cleaned addresses', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app); const { body: r } = await readPhoto(t.app, token)
+    await cleanIt(t.app, token, r.analysisId)
+    const res = await post(t.app, token, { analysisId: r.analysisId, ...ANSWER, cleanBackground: true })
+    expect(res.status).toBe(201); expect(res.body.photo.thumbUrl).toContain('t_snapsell_nobg/t_snapsell_thumb_white')
+    const list = await request(t.app).get('/api/listings')
+    expect(list.body.listings[0].photo.fullUrl).toContain('t_snapsell_nobg/t_snapsell_full_white')
+  })
+  it('refuses cleanBackground without a clean-up', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app); const { body: r } = await readPhoto(t.app, token)
+    expect(await post(t.app, token, { analysisId: r.analysisId, ...ANSWER, cleanBackground: true }))
+      .toMatchObject({ status: 409, body: { error: 'Please remove the background again.' } })
+  })
+  it('posts the original photo by default, even after a clean-up', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app); const { body: r } = await readPhoto(t.app, token)
+    await cleanIt(t.app, token, r.analysisId)
+    const res = await post(t.app, token, { analysisId: r.analysisId, ...ANSWER })
+    expect(res.body.photo.thumbUrl).toContain('t_snapsell_thumb/'); expect(res.body.photo.thumbUrl).not.toContain('nobg')
+  })
 })
 
 describe('listing indexes and delete failures', () => {

@@ -32,7 +32,7 @@ export function listingRoutes({ config, storage, log }) {
       condition: listing.condition,
       price: listing.price,
       sellerName: listing.seller?.name,
-      photo: photo ? storage.urls(photo) : null,
+      photo: photo ? (listing.cleanBackground ? storage.cleanUrls(photo) : storage.urls(photo)) : null,
       createdAt: listing.createdAt,
     }
   }
@@ -81,6 +81,11 @@ export function listingRoutes({ config, storage, log }) {
         return res.status(409).json({ error: 'Please upload the photo again.' })
       }
 
+      const cleanBackground = req.body.cleanBackground === true
+      if (cleanBackground && !record.cleanedAt) {
+        return res.status(409).json({ error: 'Please remove the background again.' })
+      }
+
       const checked = validatePostedFields(req.body)
       if (!checked.ok) return res.status(400).json({ error: 'Please fix the highlighted fields.', fields: checked.errors })
 
@@ -89,6 +94,7 @@ export function listingRoutes({ config, storage, log }) {
         ...checked.fields,
         seller: req.userId,
         analysis: record._id,
+        cleanBackground,
         aiSuggestion: {
           answer: record.answer,
           provider: record.provider,

@@ -20,6 +20,7 @@ const listingSchema = new mongoose.Schema(
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     analysis: { type: mongoose.Schema.Types.ObjectId, ref: 'PhotoAnalysis', required: true },
     aiSuggestion: { type: aiSuggestionSchema, required: true },
+    cleanBackground: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
