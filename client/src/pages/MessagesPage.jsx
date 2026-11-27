@@ -38,13 +38,16 @@ export default function MessagesPage() {
       {!conversations && !error && <p>Loading…</p>}
       {conversations && conversations.length === 0 && <p>No messages yet.</p>}
       {conversations && conversations.length > 0 && (
-        <ul>
+        <ul className="chat-list">
           {conversations.map((c) => (
             <li key={c.id}>
               <Link to={'/messages/' + c.id}>
                 <strong>{c.listing.title}</strong>
+                {' · '}
                 <span>with {c.otherName}</span>
+                {' · '}
                 <span>{c.lastMessageText}</span>
+                {c.unread > 0 && ' · '}
                 {c.unread > 0 && <span>{c.unread} new</span>}
               </Link>
             </li>

@@ -26,6 +26,8 @@ it('lists conversations with the other person, the last message and new counts',
   expect(screen.getAllByText('with Ravi')).toHaveLength(2); expect(screen.getByText('Hello 1')).toBeTruthy()
   expect(screen.getByText('2 new')).toBeTruthy(); expect(screen.queryByText('0 new')).toBeNull()
   expect(api.get).toHaveBeenCalledWith('/api/conversations')
+  expect(screen.getByRole('link', { name: 'Item 1 · with Ravi · Hello 1 · 2 new' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Item 2 · with Ravi · Hello 2' })).toBeTruthy()
 })
 it('says when there are no messages', async () => {
   api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { conversations: [] } })

@@ -36,6 +36,8 @@ it('shows the conversation and marks it read', async () => {
   expect((await screen.findByText('Text 1')).closest('li').textContent).toContain('Ravi')
   expect(screen.getByText('Text 2').closest('li').textContent).toContain('You')
   await waitFor(() => expect(readCalls()).toBe(1)); expect(api.post).toHaveBeenCalledWith('/api/conversations/c1/read', {})
+  expect(screen.getByText('Text 1').closest('li').textContent).toMatch(/^Ravi: Text 1 · /)
+  expect(screen.getByText('Text 1').className).toContain('chat-text')
 })
 it('sends a message and shows it once even when its live copy arrives too', async () => {
   const fire = show({ sendReply: { ok: true, status: 201, data: { message: msg(3, true) } } }); await screen.findByText('Text 1')
@@ -113,4 +115,18 @@ it('keeps Load older working when a reconnect happens while loading older messag
   await act(async () => { finishOlder(ok({ messages: [msg(30)], hasMore: false })) })
   await waitFor(() => expect(screen.getByRole('button', { name: 'Load older messages' }).disabled).toBe(false))
   expect(screen.queryByText('Text 30')).toBeNull()
+})
+it('keeps a live message that arrives while the page is reloading', async () => {
+  const fire = show({ pages: [ok({ messages: [msg(1)], hasMore: false })] }); await screen.findByText('Text 1')
+  let finishReload
+  api.get.mockImplementation(async (url) => {
+    if (url === '/api/conversations/c1') return ok(HEADER)
+    if (url.startsWith('/api/conversations/c1/messages')) return new Promise((resolve) => { finishReload = resolve })
+    return ok({ count: 0 })
+  })
+  fire('connect'); fire('connect')
+  fire('message:new', { conversationId: 'c1', message: msg(9) })
+  expect(await screen.findByText('Text 9')).toBeTruthy()
+  await act(async () => { finishReload(ok({ messages: [msg(1)], hasMore: false })) })
+  expect(screen.getByText('Text 9')).toBeTruthy(); expect(screen.getAllByText('Text 1')).toHaveLength(1)
 })

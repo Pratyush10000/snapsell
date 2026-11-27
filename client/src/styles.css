@@ -8,3 +8,7 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
 .search-form input { flex: 1 1 14rem; }
 .search-summary { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 1rem; }
 .search-summary p { margin: 0; }
+
+.chat-text { white-space: pre-wrap; }
+.chat-list, .chat-messages { list-style: none; padding: 0; }
+.chat-list li, .chat-messages li { display: block; margin: 0 0 0.5rem; }

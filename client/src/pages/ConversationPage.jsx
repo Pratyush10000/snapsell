@@ -50,7 +50,13 @@ export default function ConversationPage() {
     setError('')
     setHeader(headerResult.data)
     if (messagesResult.ok) {
-      setMessages(messagesResult.data.messages)
+      const fresh = messagesResult.data.messages
+      const newest = fresh.length > 0 ? fresh[fresh.length - 1].createdAt : null
+      setMessages((list) => {
+        const known = new Set(fresh.map((m) => m.id))
+        const extra = list.filter((m) => !known.has(m.id) && (newest === null || m.createdAt >= newest))
+        return [...fresh, ...extra]
+      })
       setHasMore(messagesResult.data.hasMore)
       markRead()
     } else {
@@ -129,11 +135,13 @@ export default function ConversationPage() {
       {hasMore && (
         <button type="button" onClick={loadOlder} disabled={loadingOlder}>Load older messages</button>
       )}
-      <ul>
+      <ul className="chat-messages">
         {messages.map((m) => (
           <li key={m.id}>
             <strong>{m.mine ? 'You' : header.otherName}</strong>
-            <span>{m.text}</span>
+            {': '}
+            <span className="chat-text">{m.text}</span>
+            {' · '}
             <time dateTime={m.createdAt}>{timeFormat.format(new Date(m.createdAt))}</time>
           </li>
         ))}
