@@ -70,3 +70,11 @@
 Footer credit (copy exactly): This product includes GeoLite2 Data created by MaxMind, available from https://www.maxmind.com/.
 
 (Found in `server/node_modules/geoip-country/EULA`, section on the Creative Commons licence: "You must provide attribution of your use to MaxMind (an example of attribution: ..."; README also says "you must create attribusion to MaxMind" under "License and EULA".)
+
+## Step 9: Photo records and daily limits
+
+- **A photo record is one line in the database for each photo a seller tries.** It remembers who sent it, a fingerprint (a long code worked out from the photo's bytes, so the same photo always gets the same code), when it was tried, and what the AI said. It has four statuses: `reading` (the AI is working on it), `done` (we got an answer), `failed` (the AI could not read it) and `refused` (the AI's safety check blocked it). The database allows only one record per seller and fingerprint, so the same photo sent twice at once cannot be read twice.
+- **We count new photos, not AI calls.** One photo can cause two AI calls (Gemini, then Groq as the backup), but the seller only used up one photo. Counting photos is fair to the seller and easy to explain. The limits cover a rolling 24 hours: 10 per seller, and 60 for the whole app.
+- **The counts live in MongoDB, not in the server's memory.** Render's free server can restart at any time, and a memory counter would go back to zero each time, so anyone could get past the limit. The records in the database survive restarts.
+- **The owner is never stopped, and the owner's photos are not counted in the app-wide total.** That way you can test and demo freely, and your own tries never use up the limit meant for visitors.
+- **Interview question:** "How do you protect a free AI quota from being used up?" Every new photo is saved as a record, and before reading it we count the records from the last 24 hours, for that seller and for the whole app, and say no when a limit is reached.
