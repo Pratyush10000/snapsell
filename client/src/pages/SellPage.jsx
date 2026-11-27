@@ -138,6 +138,10 @@ export default function SellPage() {
       navigate('/listings/' + result.data.id)
       return
     }
+    if (result.status === 409 && showingClean) {
+      setCleanPhoto(null)
+      setShowingClean(false)
+    }
     if (result.status === 400 && result.data?.fields) setFieldErrors(result.data.fields)
     setPostError(errorMessage(result))
     setPosting(false)
@@ -160,7 +164,7 @@ export default function SellPage() {
         <img src={showingClean ? cleanPhoto.thumbUrl : photo.thumbUrl} alt="Your photo" onError={handleImageError} />
       )}
       {analysisId && photo && !showingClean && (
-        <button type="button" onClick={handleRemoveBackground} disabled={cleaning}>Remove background</button>
+        <button type="button" onClick={handleRemoveBackground} disabled={cleaning || posting}>Remove background</button>
       )}
       {showingClean && (
         <button type="button" onClick={() => setShowingClean(false)}>Use original photo</button>
@@ -192,7 +196,7 @@ export default function SellPage() {
           <input id="price" type="number" value={form.price} onChange={(e) => change('price', e.target.value)} />
           {fieldError('price')}
           {postError && <p role="alert">{postError}</p>}
-          <button type="submit" disabled={posting}>Post listing</button>
+          <button type="submit" disabled={posting || cleaning}>Post listing</button>
         </form>
       )}
     </section>
