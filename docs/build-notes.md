@@ -12,10 +12,9 @@
 ## Step 2: Database connection and test guard
 
 - **MongoDB Atlas M0** is the free online database we will use. MongoDB stores data as documents (like JSON objects). M0 is the free size, with 512 MB of space.
-- **There are three databases with three names:** `snapsell` is the live one, `snapsell_dev` is the one on your laptop, and `snapsell_test` is only for tests. Keeping them apart means a mistake while building can never touch real users' data.
+- **There are three databases with three names, and a guard keeps tests away from real data.** `snapsell` is the live one, `snapsell_dev` is the one on your laptop, and `snapsell_test` is only for tests. Tests clear collections between runs, so `assertTestDbName` throws an error unless the database name ends in `_test`. That way a test can never be pointed at `snapsell` or `snapsell_dev` by mistake.
 - **`connectDb` refuses a connection string with no database name.** Without a name, MongoDB quietly picks a default one, and data would land in the wrong place. A loud error at start-up is better.
 - **Tests run on an in-memory MongoDB** (`mongodb-memory-server`). It starts a real, empty MongoDB inside your computer's memory for each test run and throws it away after. Tests are fast, free and never need the internet after the first download. That first download is saved inside this project, in `server/node_modules/.cache`.
-- **The guard stops tests from wiping real data.** Tests clear collections between runs. `assertTestDbName` throws an error unless the database name ends in `_test`, so a test can never be pointed at `snapsell` or `snapsell_dev` by mistake.
 - **`syncIndexes`** tells MongoDB to make the real indexes match the ones written in our code (an index is like the index at the back of a book: it makes searches fast). The server does it once at start-up, before it begins listening.
 - **Interview question:** "How do you make sure your tests can't delete production data?" Tests use a separate in-memory database, and a guard refuses to run unless the database name ends in `_test`.
 
@@ -46,7 +45,7 @@
 ## Step 6: AI readers (Gemini, Groq and a fake)
 
 - **A prompt is the written instruction we send the AI, and a JSON shape is the exact form we ask it to answer in.** The prompt says "describe the main item, pick a category and condition from our lists, give a price in rupees". The JSON shape (a schema) says the answer must have five fields: title, description, category, condition and price. Gemini is told the shape directly, so its answers come back in the right form.
-- **Gemini is asked first and Groq is the backup.** Gemini reads photos well and its free plan is generous. Groq's only free model that reads photos is a preview, which means it can change or disappear, so it is the second choice. Each reader never crashes: it always answers "here is the answer", "the AI refused this photo" or "it failed" (with the error number when there is one).
+- **Gemini is asked first and Groq is the backup.** Gemini reads photos well, but its free limit is small: people report about 20 requests a day. Groq's only free model that reads photos is a preview, which means it can change or disappear, so it is the second choice. Each reader never crashes: it always answers "here is the answer", "the AI refused this photo" or "it failed" (with the error number when there is one).
 - **Groq's "thinking" is switched off.** Some models write out long thoughts before answering, and those thoughts count against the free daily token limit. We need only the five fields, so switching it off saves the limit. We also turn off automatic retries, because a retry would quietly use up the small free quota.
 - **A fake AI is for tests and for local work.** It has the same shape as the real readers but returns a ready-made sample answer, or a list of answers we choose, and counts how many times it was called. So tests never touch the real services.
 - **Interview question:** "What if the AI service is down or refuses a photo?" Each reader turns every failure into a plain result, so the rest of the app can decide what to do, such as trying the other AI, without any crash.
@@ -54,7 +53,7 @@
 ## Step 7: The AI router (Gemini first, Groq backup)
 
 - **A router is the one place that decides which AI to ask.** The rule is "Gemini first, then Groq once". If the visitor is not on the Gemini list (or Gemini is paused), we go straight to Groq. If Gemini gives an answer, we use it and never call Groq. If Gemini fails for any other reason, we ask Groq one time. If Groq also fails, the answer is "failed" and the seller fills in the details by hand.
-- **A photo Gemini blocks is never sent on to Groq.** Gemini has a safety check, and a block means the photo may be unsafe, such as a person or a document. Sending it to a second AI would just try to get around that check. So a block ends the story with "refused". A block from Groq is only counted as "failed".
+- **A photo Gemini blocks is never sent on to Groq.** Gemini has a safety check that blocks harmful or prohibited content, so a block means the photo may be unsafe. Ordinary photos of people are not blocked, which is why the Sell page asks sellers not to upload them. Sending a blocked photo to a second AI would just try to get around that check, so a block ends the story with "refused". A block from Groq is only counted as "failed".
 - **A 429 pauses Gemini for 10 minutes.** A 429 is the error number for "you asked too many times". When Gemini says it, we stop asking it for 10 minutes, so we don't waste the small free quota and the seller doesn't wait for a call that will fail. We chose a plain 10-minute timer because it is simple and needs no time zones (the daily reset happens at a different clock time for each place). Only Gemini's 429 starts the pause.
 - **The pause is remembered in memory only.** It is one variable inside the router. If the server restarts, the pause ends, and that is fine: the worst case is one more 429, which starts a new pause. The router also gets the clock as an input (`now`), so tests can move time forward without waiting 10 minutes.
 - **Interview question:** "What happens when your main AI hits its free limit?" The router sees the 429, pauses Gemini for 10 minutes and sends photos to Groq in the meantime, so sellers can keep listing things.
@@ -73,17 +72,17 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 
 ## Step 9: Photo records and daily limits
 
-- **A photo record is one line in the database for each photo a seller tries.** It remembers who sent it, a fingerprint (a long code worked out from the photo's bytes, so the same photo always gets the same code), when it was tried, and what the AI said. It has four statuses: `reading` (the AI is working on it), `done` (we got an answer), `failed` (the AI could not read it) and `refused` (the AI's safety check blocked it). The database allows only one record per seller and fingerprint, so the same photo sent twice at once cannot be read twice.
-- **We count new photos, not AI calls.** One photo can cause two AI calls (Gemini, then Groq as the backup), but the seller only used up one photo. Counting photos is fair to the seller and easy to explain. The limits cover a rolling 24 hours: 10 per seller, and 60 for the whole app.
+- **A photo record is one line in the database for each photo a seller tries.** It remembers who sent it, a fingerprint (a long code worked out from the photo's bytes, so the same photo always gets the same code), when it was last tried, how many times it was tried, and what the AI said. It has four statuses: `reading` (the AI is working on it), `done` (we got an answer), `failed` (the AI could not read it) and `refused` (the AI's safety check blocked it). The database allows only one record per seller and fingerprint, so the same photo sent twice at once cannot be read twice.
+- **We count tries, not AI calls.** One try can cause two AI calls (Gemini, then Groq as the backup), but it counts once, which is fair to the seller and easy to explain. A new photo is one try, and trying a failed photo again is another try, because it asks the AI again. The limits cover a rolling 24 hours: 10 per seller, and `APP_DAILY_PHOTOS` for the whole app. 60 is only its default; set it from your Gemini daily limit (see runbook section F).
 - **The counts live in MongoDB, not in the server's memory.** Render's free server can restart at any time, and a memory counter would go back to zero each time, so anyone could get past the limit. The records in the database survive restarts.
 - **The owner is never stopped, and the owner's photos are not counted in the app-wide total.** That way you can test and demo freely, and your own tries never use up the limit meant for visitors.
-- **Interview question:** "How do you protect a free AI quota from being used up?" Every new photo is saved as a record, and before reading it we count the records from the last 24 hours, for that seller and for the whole app, and say no when a limit is reached.
+- **Interview question:** "How do you protect a free AI quota from being used up?" Every photo is saved as a record that counts its tries. Before a new read, we add up the tries from the last 24 hours, for that seller and for the whole app, and say no when a limit is reached.
 
 ## Step 10: The photo read endpoint
 
-- **The photo path has six steps.** The seller must be logged in, then a limiter allows 20 reads per 10 minutes per connection, then we check the file (a JPEG up to 2 MB plus a fingerprint), then we find the visitor's country, then we save the photo to Cloudinary, and last we ask the AI and send the filled form back.
+- **The photo path, in order.** The seller must be logged in, then a limiter allows 20 reads per 10 minutes per IP address, then we check the file (a JPEG up to 2 MB plus a fingerprint) and find the visitor's country. Next we look for a saved answer, check the daily limits and claim the photo. Last we save the photo to Cloudinary, ask the AI and send the filled form back.
 - **The fingerprint is a 64-character code worked out from the photo's bytes, so the same photo always gets the same code.** Before doing any work we look for a record with that seller and fingerprint. If it is already `done`, we send the saved answer and make no AI call. "Claim first" means we write the `reading` record before asking the AI; the database allows only one record per seller and fingerprint, so if two identical uploads arrive at once, only one wins the claim and the other gets "This photo is still being read." A claim older than 2 minutes counts as stuck and can be taken over.
-- **When things fail, the seller is never stuck.** If both AIs fail, the seller gets an empty form and a message to fill it in by hand, and the next try asks the AI again. If the upload fails, they get a "please try again" error. If the AI's safety check blocks the photo, we delete it from Cloudinary and refuse it.
+- **When things fail, the seller is never stuck.** If both AIs fail, the seller gets an empty form and a message to fill it in by hand. The failed photo can be tried again later, and that try counts toward the daily limits. If the upload fails, they get a "please try again" error. If the AI's safety check blocks the photo, we delete it from Cloudinary and refuse it.
 - **The photo is uploaded before the AI is asked.** The upload is what we can retry cheaply, while an AI call uses up the small free quota. If saving fails, we stop before spending any AI call, and a retry never reads the same photo twice.
 - **Interview question:** "What if a user double-clicks or two requests arrive together?" We write a `reading` record first, and a unique database index lets only one request win; the other gets a "still being read" reply, so the free AI quota is used once.
 
@@ -149,11 +148,11 @@ This part is for the owner. Claude does not deploy, push or create accounts. Nev
 
 ### B. Already set up: MongoDB Atlas (local use)
 
-- Cluster `cluster0.dzehage.mongodb.net`, on AWS N. Virginia.
+- Cluster `<your-cluster-host>`, on AWS N. Virginia.
 - Database user `snapsell-app`, with `readWrite` on `snapsell_dev` and `snapsell`.
 - Network Access has your current IP.
 - Your home router cannot do DNS TXT lookups, so the local `server/.env` uses the **standard** (non-SRV) connection string with the three shard hosts. The database name there is `snapsell_dev`.
-- On Render, use the normal Atlas string instead, because Render's DNS handles it: `mongodb+srv://snapsell-app:<your-password>@cluster0.dzehage.mongodb.net/snapsell?retryWrites=true&w=majority`. The database name there must be `snapsell`, not `snapsell_dev`.
+- On Render, use the normal Atlas string instead, because Render's DNS handles it: `mongodb+srv://snapsell-app:<your-password>@<your-cluster-host>/snapsell?retryWrites=true&w=majority`. Atlas shows your cluster host under Connect → Drivers. The database name there must be `snapsell`, not `snapsell_dev`.
 
 ### C. Still to do before going live: Cloudinary
 
@@ -217,7 +216,7 @@ Then, in this order:
 ### G. Create the Vercel project
 
 1. Root directory: `client`. Framework: Vite.
-2. Environment variable: `VITE_API_URL=https://<render-address>`.
+2. Environment variable: `VITE_API_URL=https://<render-address>`. Use the exact Render address, with **no trailing slash**.
 3. Expected: the site loads, and opening `/listings/x` directly shows the app, not a Vercel 404.
 
 ### H. Connect the two
@@ -239,32 +238,46 @@ Do this right after the first (failed) deploy in section F, then redeploy there.
 ### J. Sign up first, then set OWNER_USER_ID
 
 1. Sign up on the live site **before you share the link**.
-2. In Atlas, open Browse Collections → `snapsell.users` and copy your user's `_id`. Copy it exactly: it is 24 hex characters (0-9 and a-f). A wrong value would break every photo read.
+2. In Atlas, open Browse Collections → `snapsell.users` and copy your user's `_id`. Copy it exactly: it is 24 hex characters (0-9 and a-f). If the value is wrong, the server refuses to start and its log says `OWNER_USER_ID must be 24 hex characters`.
 3. On Render, set `OWNER_USER_ID` to it, and redeploy.
 
 ### K. First live check
 
 1. From India, sell one real photo on the live site.
-2. Expected line in the Render log:
-   `{"event":"photo_read","result":"form","provider":"gemini","country":"IN","ipMatchesCloudflare":true}`
+2. Expected line in the Render log (`cached` is `true` only when a saved answer was reused, with no AI call):
+   `{"event":"photo_read","result":"form","provider":"gemini","cached":false,"country":"IN","ipMatchesCloudflare":true}`
 3. What a failure means:
-   - `provider` is `groq` with country `IN`: look at the Gemini errors in the log. A **400** means Gemini refused the location. A **403** means the key is blocked or needs verification.
+   - `provider` is `groq` with country `IN`: find the Gemini `ai_error` line just above it, and look up its `status` in the table below.
    - `ipMatchesCloudflare` is `false`: **stop.** The `trust proxy` hop count is wrong for Render.
+   - `ipMatchesCloudflare` is `null`: the request had no `cf-connecting-ip` header. That is normal on your own computer. On Render it should be `true`; if it is `null` there, ask Claude.
+
+What the error lines in the log mean:
+
+| Line in the log | What it means |
+|---|---|
+| `{"event":"ai_error","ai":"gemini","status":400}` | Gemini refused the location. |
+| `{"event":"ai_error","ai":"gemini","status":403}` | The key is blocked or needs verification. |
+| `{"event":"ai_error","ai":"gemini","status":404}` | The model is retired, or `GEMINI_MODEL` is wrong. |
+| `{"event":"ai_error","ai":"gemini","status":429}` | The limit is reached. Gemini pauses for 10 minutes, and Groq reads photos meanwhile. |
+| `{"event":"ai_error","ai":"gemini","status":null}` | A timeout, or a reply that could not be read. |
+| `{"event":"ai_blocked","ai":"gemini"}` | Gemini's safety check refused the photo. |
+| `{"event":"upload_failed","status":...}` | The photo could not be saved. Check the Cloudinary keys and settings. |
 
 ### L. Cold-start check
 
 1. Leave the site alone for 20 minutes, then open it.
 2. Expected: "Waking up the server, about a minute…" appears, then the listings load, with no error page.
 3. This is normal. The free Render plan sleeps after 15 minutes without visitors, and waking takes about a minute.
+4. If the listings show an error instead (the first load can fail while the server wakes up), wait until the banner is gone, then click **Try again**.
 
 ### M. "Demo is down" checklist
 
 Go through these in order:
 1. **Render:** is the service running? Open its Logs and Events.
 2. **Atlas:** is the cluster paused? Free clusters pause after 30 days without visitors. Click Resume.
-3. **Gemini:** is the model retired (the log shows "not found")? Is it a 403 (key blocked) or a 400 (location refused)? Change `GEMINI_MODEL` or the key on Render.
-4. **Groq:** is the model retired? Check Groq's deprecations page, and change `GROQ_MODEL` if so.
-5. **Cloudinary:** are there credits left? Check the dashboard usage.
+3. **Gemini:** look for `{"event":"ai_error","ai":"gemini",...}` lines in the Render log, and look up the `status` in the table in section K. `404` means the model is retired or `GEMINI_MODEL` is wrong, `403` means the key is blocked or needs verification, and `400` means the location is refused. Change `GEMINI_MODEL` or the key on Render.
+4. **Groq:** is the model retired? `{"event":"ai_error","ai":"groq",...}` lines on every photo are a sign. Check Groq's deprecations page, and change `GROQ_MODEL` if so.
+5. **Cloudinary:** are there credits left? Check the dashboard usage. An `{"event":"upload_failed",...}` line means a photo could not be saved: check the Cloudinary keys and settings too.
 6. **Atlas network access:** does it still list Render's outbound ranges?
 
 ### N. Add my current IP to Atlas
@@ -280,6 +293,14 @@ Home IP addresses change. When your local server cannot reach the database:
 2. In the Cloudinary console, delete its photo.
 3. In `snapsell.photoanalyses`, set the matching record's `status` to `refused`.
 
-### P. Remember
+### P. Run it on your computer
+
+1. In one terminal: `cd server`, then `npm run dev`.
+2. In a second terminal: `cd client`, then `cp .env.example .env` (once), then `npm run dev`.
+3. Open http://localhost:5173.
+
+`client/.env` tells the website where the server is (`VITE_API_URL=http://localhost:3000`). Without it, the pages can't reach the server.
+
+### Q. Remember
 
 The live demo is on free plans. It sleeps after 15 minutes without visitors, and the first visit afterwards takes about a minute. That is expected.
