@@ -144,7 +144,7 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 
 ## Step 18: Search in plain words
 
-- **What a buyer can type.** Everyday words like "study table", "cheap" or "cheapest", a price limit like "under 3000" or "chair up to 2k", other names for a thing, and plurals ("chairs" finds "chair"). The page puts the search in the address (`/?q=...`), so Back works and a search can be shared.
+- **What a buyer can type.** Everyday words like "study table", "cheap" or "cheapest", a price limit like "under 3000" or "chair up to 2k", "bike under 2 lacs", "sofa under 50 thousand" or "phone under 15000rs", other names for a thing, and plurals ("chairs" finds "chair"). The page puts the search in the address (`/?q=...`), so Back works and a search can be shared.
 - **Each listing keeps a list of its own words,** taken from its title, category, description and condition. MongoDB indexes that list, like the index at the back of a book, so it can find listings by word without reading every one.
 - **The AI's extra words are free.** They come from the photo read that already happens (for example "almirah" for a wardrobe), so there is no AI call during a search. If the seller changes the category, those extra words are dropped, because they may no longer fit.
 - **How results are ordered.** A listing needs at least one of your words. Listings with more of your words come first, then the ones that have your words in the title or category, then the cheapest (if you typed "cheap") or the newest. The page shows a short line saying what was understood, and "Show all listings" clears the search.

@@ -110,3 +110,13 @@ it('allows 120 searches a minute from one address', async () => {
   const res = await search(t.app, 'chair')
   expect(res.status).toBe(429); expect(res.body).toEqual({ error: 'Too many tries. Please wait a few minutes.' })
 })
+
+it('puts the item the buyer named above listings that only share condition words', async () => {
+  const { t, userId } = await setUp()
+  await addListing(userId, { title: 'Three seater sofa', description: 'Soft cushions.', condition: 'Like new', daysAgo: 2 })
+  await addListing(userId, { title: 'Dell laptop', description: 'In good condition, battery lasts 3 hours.', category: 'Electronics', condition: 'Good', daysAgo: 0 })
+  await addListing(userId, { title: 'Redmi phone', description: 'Works well.', category: 'Mobiles & Tablets', condition: 'Good', daysAgo: 1 })
+  await addListing(userId, { title: 'Wooden chair', description: 'Sturdy.', condition: 'Like new', daysAgo: 0 })
+  expect(titles(await search(t.app, 'good condition sofa'))[0]).toBe('Three seater sofa')
+  expect(titles(await search(t.app, 'phone like new'))[0]).toBe('Redmi phone')
+})

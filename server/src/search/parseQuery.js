@@ -5,15 +5,16 @@ export const MAX_QUERY_LENGTH = 100
 export const MAX_SEARCH_WORDS = 8
 
 const PRICE_PHRASE =
-  /\b(?:not more than|less than|lower than|up to|upto|under|below|within|maximum|max|budget)\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|lakhs?|lac)?\b\s*(?:rs\.?|rupees|inr|\/-)?/g
+  /\b(?:not more than|less than|lower than|up to|upto|under|below|within|maximum|max|budget)\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|lakhs?|lacs?)?\s*(?:rs\.?|rupees|inr|\/-)?(?![\p{L}\p{N}])/gu
 const CHEAP_PHRASE = /\b(?:low price|lowest price|low cost|low budget)\b/g
 const CHEAP_WORD = /\b(?:cheapest|cheaper|cheap|affordable|sasta|budget)\b/g
 
 function amountOf(number, unit) {
   const base = parseFloat(number.replace(/,/g, ''))
-  if (unit === 'k') return Math.floor(base * 1000)
-  if (unit) return Math.floor(base * 100000)
-  return Math.floor(base)
+  let product = base
+  if (unit === 'k' || unit === 'thousand') product = base * 1000
+  else if (unit) product = base * 100000
+  return Math.floor(product + 1e-6)
 }
 
 export function parseQuery(q) {

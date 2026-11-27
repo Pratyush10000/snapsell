@@ -10,7 +10,7 @@ const AI_NONE = { answer: null, provider: null, blankFields: [], changedFields: 
 it('builds name words from the title, category and AI words, and all words with the description and condition', () =>
   expect(listingWords({ title: 'Wooden study table', description: 'Solid wood with one drawer.', category: 'Furniture', condition: 'Like new', aiWords: ['desk', 'writing table'] })).toEqual({
     nameWords: ['wooden', 'study', 'table', 'furniture', 'desk', 'writing'],
-    words: ['wooden', 'study', 'table', 'furniture', 'desk', 'writing', 'solid', 'wood', 'one', 'drawer', 'like', 'new'],
+    words: ['wooden', 'study', 'table', 'furniture', 'desk', 'writing', 'solid', 'wood', 'one', 'drawer', 'new'],
   }))
 it('splits a category name into its words and needs no AI words', () =>
   expect(listingWords({ title: 'Samsung phone', description: 'Works well.', category: 'Mobiles & Tablets', condition: 'Good' }).nameWords)

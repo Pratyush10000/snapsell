@@ -5,6 +5,12 @@ it('understands "cheap" and the item words', () =>
   expect(parseQuery('cheap study table')).toEqual({ words: ['study', 'table'], maxPrice: null, cheapestFirst: true }))
 it.each([
   ['chair under 1000', ['chair'], 1000],
+  ['bike under 2 lacs', ['bike'], 200000],
+  ['sofa under 50 thousand', ['sofa'], 50000],
+  ['phone under 15000rs', ['phone'], 15000],
+  ['tv under 20k rs', ['tv'], 20000],
+  ['chair under 2.3 lakh', ['chair'], 230000],
+  ['fridge under 4.35 lakh', ['fridge'], 435000],
   ['phone below 15k', ['phone'], 15000],
   ['bike under 1 lakh', ['bike'], 100000],
   ['sofa less than ₹2,000', ['sofa'], 2000],

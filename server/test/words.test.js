@@ -20,3 +20,5 @@ it('keeps at most 10 AI search words', () =>
 it('gives no AI search words for anything that is not a list', () => {
   for (const value of [undefined, null, 'desk', { desk: 1 }]) expect(cleanSearchWords(value)).toEqual([])
 })
+it('drops "condition", "like" and "brand" as little words', () =>
+  expect(wordsOf('Brand new phone, like new condition')).toEqual(['new', 'phone']))

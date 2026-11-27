@@ -1,5 +1,5 @@
 const LITTLE_WORDS = new Set(
-  'a an the and or for with of in on at to from by my me i is are it this that some any want need looking buy sell selling sale please used second hand old item price rs rupee rupees inr'.split(' '),
+  'a an the and or for with of in on at to from by my me i is are it this that some any want need looking buy sell selling sale please used second hand old item price rs rupee rupees inr condition like brand'.split(' '),
 )
 const SEARCH_WORD_MAX = 40
 const SEARCH_WORDS_KEPT = 10
