@@ -36,6 +36,13 @@ describe('sign up and log in', () => {
     const res = await request(app).post('/api/auth/signup').send({ ...asha, password: 'short' })
     expect(res.status).toBe(400)
   })
+  it('rejects a huge email quickly', async () => {
+    const email = 'a@' + '.'.repeat(20000) + '@'
+    const started = performance.now()
+    const res = await request(app).post('/api/auth/signup').send({ ...asha, email })
+    expect(performance.now() - started).toBeLessThan(100)
+    expect(res.status).toBe(400); expect(res.body).toEqual({ error: 'Please enter a valid email.' })
+  })
   it('rejects a wrong password', async () => {
     await request(app).post('/api/auth/signup').send(asha)
     const res = await request(app).post('/api/auth/login').send({ email: asha.email, password: 'wrong-password' })
