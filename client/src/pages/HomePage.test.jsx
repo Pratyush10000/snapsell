@@ -17,6 +17,14 @@ it('shows listings and loads more', async () => {
   expect(api.get).toHaveBeenLastCalledWith('/api/listings?page=2')
   expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
 })
+it('shows a listing only once when the next page repeats it', async () => {
+  api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { listings: Array.from({ length: 20 }, (_, i) => item(i)), page: 1, hasMore: true } })
+  api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { listings: [item(19), item(20)], page: 2, hasMore: false } })
+  render(<MemoryRouter><HomePage /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+  expect(await screen.findByText('Item 20')).toBeTruthy()
+  expect(screen.getAllByText('Item 19')).toHaveLength(1)
+})
 it('says when there are no listings', async () => {
   api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { listings: [], page: 1, hasMore: false } })
   render(<MemoryRouter><HomePage /></MemoryRouter>)

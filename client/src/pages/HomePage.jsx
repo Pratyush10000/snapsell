@@ -19,7 +19,11 @@ export default function HomePage() {
     busy.current = false
     if (!mounted.current) return
     if (result.ok) {
-      setListings((old) => (n === 1 ? result.data.listings : [...old, ...result.data.listings]))
+      setListings((old) => {
+        if (n === 1) return result.data.listings
+        const shown = new Set(old.map((listing) => listing.id))
+        return [...old, ...result.data.listings.filter((listing) => !shown.has(listing.id))]
+      })
       setPage(n)
       setHasMore(result.data.hasMore)
       setError('')

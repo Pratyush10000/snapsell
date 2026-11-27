@@ -1,6 +1,7 @@
 export async function checkHealth({ baseUrl, fetchFn = fetch }) {
+  const base = (baseUrl ?? '').replace(/\/+$/, '')
   try {
-    const res = await fetchFn(`${baseUrl}/api/health`)
+    const res = await fetchFn(`${base}/api/health`)
     const data = await res.json()
     return data?.ok === true
   } catch {

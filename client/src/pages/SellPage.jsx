@@ -10,6 +10,7 @@ export default function SellPage() {
   const [reading, setReading] = useState(false)
   const [readError, setReadError] = useState('')
   const [analysisId, setAnalysisId] = useState(null)
+  const [photo, setPhoto] = useState(null)
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState({ title: '', description: '', category: '', condition: '', price: '' })
   const [posting, setPosting] = useState(false)
@@ -45,6 +46,7 @@ export default function SellPage() {
     setReadError('')
     setNotice('')
     setAnalysisId(null)
+    setPhoto(null)
     setPostError('')
     setFieldErrors({})
     try {
@@ -66,6 +68,7 @@ export default function SellPage() {
         })
         setNotice(result.data.message || '')
         setAnalysisId(result.data.analysisId)
+        setPhoto(result.data.photo)
       } else {
         setReadError(errorMessage(result))
       }
@@ -116,6 +119,7 @@ export default function SellPage() {
       )}
       {reading && <p>Reading your photo…</p>}
       {readError && <p role="alert">{readError}</p>}
+      {photo && <img src={photo.thumbUrl} alt="Your photo" />}
       {analysisId && lists && (
         <form onSubmit={handleSubmit}>
           {notice && <p>{notice}</p>}

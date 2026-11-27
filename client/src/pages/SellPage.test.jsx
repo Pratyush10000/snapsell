@@ -28,6 +28,11 @@ it('reads the photo, shows progress and fills the form', async () => {
   finish(readOk)
   expect((await screen.findByLabelText('Title')).value).toBe('Wooden study table'); expect(screen.getByLabelText('Price ₹').value).toBe('1500')
 })
+it('shows the read photo above the form', async () => {
+  api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(readOk)
+  render(); await pick()
+  expect((await screen.findByAltText('Your photo')).getAttribute('src')).toBe('t')
+})
 it('fingerprints the original file and sends the shrunk photo', async () => {
   api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(readOk)
   render(); await pick(); await screen.findByLabelText('Title')

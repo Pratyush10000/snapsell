@@ -21,6 +21,11 @@ it('counts an HTML loading page as still waking', async () => {
   expect(await checkHealth({ baseUrl: '', fetchFn: err })).toBe(false)
   expect(await checkHealth({ baseUrl: '', fetchFn: ok })).toBe(true)
 })
+it('asks for /api/health with exactly one slash, even with a trailing slash or no address', async () => {
+  const fetchFn = vi.fn(async () => new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } }))
+  await checkHealth({ baseUrl: 'http://api/', fetchFn }); await checkHealth({ baseUrl: undefined, fetchFn })
+  expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(['http://api/api/health', '/api/health'])
+})
 
 afterEach(() => { vi.useRealTimers() })
 it('stops checking when shouldStop turns true', async () => {

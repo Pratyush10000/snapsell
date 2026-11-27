@@ -1,15 +1,17 @@
 import { loadSession, clearSession } from './session.js'
 
 export function createApi({ baseUrl, getToken, onUnauthorized, fetchFn = fetch }) {
+  const base = (baseUrl ?? '').replace(/\/+$/, '')
+
   async function request(path, options = {}) {
     const token = getToken()
     const headers = { ...options.headers }
     if (token) headers.Authorization = `Bearer ${token}`
     try {
-      const res = await fetchFn(baseUrl + path, { ...options, headers })
+      const res = await fetchFn(base + path, { ...options, headers })
       const data = await res.json().catch(() => null)
-      if (res.status === 401 && token) onUnauthorized()
-      return { ok: res.ok, status: res.status, data }
+      if (res.status === 401 && token && !path.startsWith('/api/auth/')) onUnauthorized()
+      return { ok: res.ok && (data !== null || res.status === 204), status: res.status, data }
     } catch {
       return { ok: false, status: 0, data: null }
     }
