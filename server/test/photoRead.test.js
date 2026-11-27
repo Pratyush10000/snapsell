@@ -138,4 +138,11 @@ describe('POST /api/photos/read', () => {
     expect((await read(t.app, token, { file: Buffer.concat([JPEG, Buffer.alloc(2 * 1024 * 1024)]) })).status).toBe(413)
     expect((await request(t.app).post('/api/photos/read')).status).toBe(401)
   })
+  it('re-upload resets cleanedAt but keeps cleanups', async () => {
+    const t = makeTestApp(); const { token, userId } = await signUpSeller(t.app)
+    await PhotoAnalysis.create({ seller: userId, fingerprint: fp(1), status: 'done', triedAt: new Date(t.clock.now()),
+      photo: null, answer: ANSWER, provider: 'gemini', cleanedAt: new Date(t.clock.now()), cleanups: 1, lastCleanedAt: new Date(t.clock.now()) })
+    expect((await read(t.app, token)).status).toBe(200)
+    expect(await PhotoAnalysis.findOne()).toMatchObject({ cleanedAt: null, cleanups: 1, lastCleanedAt: expect.any(Date) })
+  })
 })

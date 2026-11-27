@@ -49,6 +49,8 @@ export function loadConfig(env) {
     limits: {
       sellerDailyPhotos: Number(env.SELLER_DAILY_PHOTOS) || 10,
       appDailyPhotos: Number(env.APP_DAILY_PHOTOS) || 60,
+      sellerDailyCleanups: Number(env.SELLER_DAILY_CLEANUPS) || 2,
+      appDailyCleanups: Number(env.APP_DAILY_CLEANUPS) || 3,
     },
   }
 }

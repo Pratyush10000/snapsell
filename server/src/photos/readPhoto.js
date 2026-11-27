@@ -53,7 +53,10 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
       const rec = await PhotoAnalysis.findOne({ seller: sellerId, fingerprint })
 
       if (rec?.status === 'done') {
-        if (!rec.photo && !(await uploadInto(rec, jpeg))) return { type: 'uploadFailed' }
+        if (!rec.photo) {
+          rec.cleanedAt = null
+          if (!(await uploadInto(rec, jpeg))) return { type: 'uploadFailed' }
+        }
         return form(rec, null, true)
       }
       if (rec?.status === 'refused') return { type: 'refused' }

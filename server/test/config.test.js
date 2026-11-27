@@ -30,4 +30,9 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...live, OWNER_USER_ID: wrong })).toThrow('OWNER_USER_ID must be 24 hex characters')
   })
   it('allows an empty owner ID', () => expect(loadConfig({ JWT_SECRET: 'dev', OWNER_USER_ID: '' }).ownerUserId).toBe(''))
+  it('reads the clean-up limits with defaults', () => {
+    expect(loadConfig({ JWT_SECRET: 'dev' }).limits).toMatchObject({ sellerDailyCleanups: 2, appDailyCleanups: 3 })
+    expect(loadConfig({ JWT_SECRET: 'dev', SELLER_DAILY_CLEANUPS: '5', APP_DAILY_CLEANUPS: '9' }).limits)
+      .toMatchObject({ sellerDailyCleanups: 5, appDailyCleanups: 9 })
+  })
 })

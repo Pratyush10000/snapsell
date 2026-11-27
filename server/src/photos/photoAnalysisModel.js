@@ -25,6 +25,9 @@ const photoAnalysisSchema = new mongoose.Schema(
     tries: { type: Number, default: 1 },
     photo: { type: photoSchema, default: null },
     answer: { type: answerSchema, default: null },
+    cleanedAt: { type: Date, default: null },
+    cleanups: { type: Number, default: 0 },
+    lastCleanedAt: { type: Date, default: null },
     blankFields: { type: [String], default: [] },
     provider: { type: String, enum: ['gemini', 'groq', 'fake', null], default: null },
   },
@@ -33,5 +36,6 @@ const photoAnalysisSchema = new mongoose.Schema(
 
 photoAnalysisSchema.index({ seller: 1, fingerprint: 1 }, { unique: true })
 photoAnalysisSchema.index({ triedAt: 1 })
+photoAnalysisSchema.index({ lastCleanedAt: 1 })
 
 export const PhotoAnalysis = mongoose.model('PhotoAnalysis', photoAnalysisSchema)
