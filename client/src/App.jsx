@@ -4,6 +4,10 @@ import Layout from './components/Layout.jsx'
 import WakingBanner from './components/WakingBanner.jsx'
 import SignupPage from './pages/SignupPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import ListingPage from './pages/ListingPage.jsx'
+import MyListingsPage from './pages/MyListingsPage.jsx'
+import RequireSession from './components/RequireSession.jsx'
 
 export default function App() {
   return (
@@ -12,7 +16,9 @@ export default function App() {
         <Layout>
           <WakingBanner />
           <Routes>
-            <Route path="/" element={<h1>SnapSell</h1>} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/listings/:id" element={<ListingPage />} />
+            <Route path="/mine" element={<RequireSession><MyListingsPage /></RequireSession>} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/login" element={<LoginPage />} />
           </Routes>
