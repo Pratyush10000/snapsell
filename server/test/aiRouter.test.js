@@ -34,6 +34,18 @@ it('pauses Gemini for 10 minutes after a 429', async () => {
   s.advance(60_001); await ask(s.router)
   expect(s.gemini.calls).toBe(2)
 })
+it('logs each AI error and block with only the AI name and status', async () => {
+  const logs = []
+  const gemini = createFakeReader({ name: 'gemini', results: [{ kind: 'error', status: 500 }, { kind: 'blocked' }] })
+  const groq = createFakeReader({ name: 'groq', results: [{ kind: 'error', status: null }] })
+  const router = createAiRouter({ gemini, groq, now: () => 0, log: (line) => logs.push(line) })
+  await ask(router); await ask(router)
+  expect(logs).toEqual([
+    '{"event":"ai_error","ai":"gemini","status":500}',
+    '{"event":"ai_error","ai":"groq","status":null}',
+    '{"event":"ai_blocked","ai":"gemini"}',
+  ])
+})
 it('fails when both fail, and a Groq block counts as a failure', async () => {
   expect(await ask(setup([{ kind: 'error', status: 500 }], [{ kind: 'error', status: 500 }]).router)).toEqual({ status: 'failed' })
   expect(await ask(setup([], [{ kind: 'blocked' }]).router, false)).toEqual({ status: 'failed' })

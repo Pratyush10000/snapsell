@@ -26,6 +26,23 @@ describe('POST /api/photos/read', () => {
     const t = makeTestApp(); const { token } = await signUpSeller(t.app)
     const a = await read(t.app, token); const b = await read(t.app, token)
     expect(b.body.analysisId).toBe(a.body.analysisId); expect(t.gemini.calls).toBe(1); expect(t.storage.uploads).toHaveLength(1)
+    expect(JSON.parse(t.logs[0])).toMatchObject({ event: 'photo_read', cached: false })
+    expect(JSON.parse(t.logs[1])).toMatchObject({ event: 'photo_read', cached: true })
+  })
+  it('logs an AI error with only the AI name and status', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'error', status: 403 }], groqResults: [{ kind: 'answer', raw: ANSWER }] })
+    const { token } = await signUpSeller(t.app)
+    expect((await read(t.app, token)).body.provider).toBe('groq')
+    expect(t.logs[0]).toBe('{"event":"ai_error","ai":"gemini","status":403}')
+    expect(JSON.parse(t.logs[1])).toMatchObject({ event: 'photo_read', provider: 'groq', cached: false })
+  })
+  it("logs a failed upload with Cloudinary's error code", async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app)
+    t.storage.failNextUpload(); await read(t.app, token)
+    expect(t.logs[0]).toBe('{"event":"upload_failed","status":null}')
+    t.storage.upload = async () => { throw { message: 'Invalid api_key', http_code: 401 } }
+    await read(t.app, token, { fingerprint: fp(2) })
+    expect(t.logs).toContain('{"event":"upload_failed","status":401}')
   })
   it('two identical uploads at once make one AI call', async () => {
     let release; const slow = new Promise((r) => { release = () => r({ kind: 'answer', raw: ANSWER }) })
@@ -47,6 +64,7 @@ describe('POST /api/photos/read', () => {
     const res = await read(t.app, token)
     expect(res.status).toBe(422); expect(res.body).toEqual({ error: "This photo can't be used." })
     expect(t.storage.removed).toEqual(['fake/1']); expect(t.groq.calls).toBe(0)
+    expect(t.logs).toContain('{"event":"ai_blocked","ai":"gemini"}')
     expect(await PhotoAnalysis.findOne()).toMatchObject({ status: 'refused', photo: null })
     expect((await read(t.app, token)).status).toBe(422); expect(t.gemini.calls).toBe(1)
   })
@@ -80,6 +98,17 @@ describe('POST /api/photos/read', () => {
     const res = await read(t.app, token, { fingerprint: fp(2) })
     expect(res.status).toBe(429); expect(res.body).toEqual({ error: "You've reached today's limit for new photos." })
     expect(t.storage.uploads).toHaveLength(1); expect(t.gemini.calls).toBe(1)
+  })
+  it('counts each retry of a failed photo toward the limits, so the AI calls stop', async () => {
+    const fail = { kind: 'error', status: 500 }
+    const t = makeTestApp({ config: { SELLER_DAILY_PHOTOS: '2' }, geminiResults: [fail, fail, fail], groqResults: [fail, fail, fail] })
+    const { token } = await signUpSeller(t.app)
+    const byHand = "We couldn't read this photo. Please fill in the details yourself."
+    const first = await read(t.app, token); expect(first.status).toBe(200); expect(first.body.message).toBe(byHand)
+    const second = await read(t.app, token); expect(second.status).toBe(200); expect(second.body.message).toBe(byHand)
+    const third = await read(t.app, token)
+    expect(third.status).toBe(429); expect(third.body).toEqual({ error: "You've reached today's limit for new photos." })
+    expect(t.gemini.calls).toBe(2); expect(t.groq.calls).toBe(2)
   })
   it('sends visitors outside the Gemini list to Groq only', async () => {
     const t = makeTestApp({ countries: { '81.2.69.160': 'GB' } }); const { token } = await signUpSeller(t.app)

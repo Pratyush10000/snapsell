@@ -6,7 +6,7 @@ export const STALE_READING_MS = 120_000
 const FAILED_MESSAGE = "We couldn't read this photo. Please fill in the details yourself."
 
 export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId, log }) {
-  function form(rec, message) {
+  function form(rec, message, cached = false) {
     return {
       type: 'form',
       analysisId: String(rec._id),
@@ -15,6 +15,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
       provider: rec.provider,
       photo: storage.urls(rec.photo),
       message,
+      cached,
     }
   }
 
@@ -23,7 +24,8 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
       rec.photo = await storage.upload(jpeg)
       await rec.save()
       return true
-    } catch {
+    } catch (err) {
+      log(JSON.stringify({ event: 'upload_failed', status: err?.http_code ?? null }))
       return false
     }
   }
@@ -32,7 +34,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
     if (rec) {
       return await PhotoAnalysis.findOneAndUpdate(
         { _id: rec._id, status: rec.status, triedAt: rec.triedAt },
-        { status: 'reading', triedAt: new Date(now()) },
+        { $set: { status: 'reading', triedAt: new Date(now()) }, $inc: { tries: 1 } },
         { returnDocument: 'after' },
       )
     }
@@ -52,7 +54,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
 
       if (rec?.status === 'done') {
         if (!rec.photo && !(await uploadInto(rec, jpeg))) return { type: 'uploadFailed' }
-        return form(rec, null)
+        return form(rec, null, true)
       }
       if (rec?.status === 'refused') return { type: 'refused' }
       if (rec?.status === 'reading' && now() - rec.triedAt < STALE_READING_MS) return { type: 'busy' }

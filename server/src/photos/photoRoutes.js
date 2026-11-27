@@ -57,6 +57,7 @@ export function photoRoutes({ config, storage, aiRouter, countryOf, now, log }) 
           event: 'photo_read',
           result: result.type,
           provider: result.type === 'form' ? result.provider : null,
+          cached: result.cached === true,
           country,
           ipMatchesCloudflare: cloudflareIp === undefined ? null : req.ip === cloudflareIp,
         }),

@@ -19,6 +19,11 @@ it('ignores tries older than 24 hours', async () => {
 it('stops everyone at the app-wide limit', async () => {
   await seed(id(), 3); expect(await limits(id(), { appDailyPhotos: 3 })).toEqual({ ok: false, reason: 'app' })
 })
+it('counts every try of a retried photo, for the seller and for the app', async () => {
+  const s = id(); await PhotoAnalysis.create({ seller: s, fingerprint: 'b'.repeat(64), status: 'failed', triedAt: new Date(now - 1000), tries: 3 })
+  expect(await limits(s, { sellerDailyPhotos: 3 })).toEqual({ ok: false, reason: 'seller' })
+  expect(await limits(id(), { appDailyPhotos: 3 })).toEqual({ ok: false, reason: 'app' })
+})
 it('never stops the owner, and the owner does not use up the app-wide limit', async () => {
   const owner = id(); await seed(owner, 50)
   expect(await limits(owner, { ownerUserId: String(owner), appDailyPhotos: 3 })).toEqual({ ok: true })

@@ -16,7 +16,10 @@ describe('listings', () => {
     const { body: r } = await readPhoto(t.app, token)
     const res = await post(t.app, token, { analysisId: r.analysisId, ...ANSWER, title: 'Teak study table' })
     expect(res.status).toBe(201); expect(res.body).toMatchObject({ title: 'Teak study table', sellerName: 'Asha' })
-    expect((await Listing.findOne()).aiSuggestion).toMatchObject({ provider: 'gemini', changedFields: ['title'], blankFields: [] })
+    const listing = await Listing.findOne()
+    expect(listing.aiSuggestion).toMatchObject({ provider: 'gemini', changedFields: ['title'], blankFields: [] })
+    expect(listing.aiSuggestion.answer).toEqual((await PhotoAnalysis.findOne()).answer.toObject())
+    expect(listing.aiSuggestion.answer).toEqual(ANSWER)
   })
   it("refuses another seller's photo record", async () => {
     const t = makeTestApp(); const a = await signUpSeller(t.app, 'a@x.co'); const b = await signUpSeller(t.app, 'b@x.co')
@@ -52,6 +55,11 @@ describe('listings', () => {
     const p2 = await request(t.app).get('/api/listings?page=2')
     expect(p2.body.listings).toHaveLength(1); expect(p2.body.hasMore).toBe(false)
     expect((await request(t.app).get('/api/listings/not-an-id')).status).toBe(404)
+  })
+  it('treats a page number that is too big as page 1', async () => {
+    const t = makeTestApp()
+    const res = await request(t.app).get('/api/listings?page=1e21')
+    expect(res.status).toBe(200); expect(res.body.page).toBe(1)
   })
   it('only the seller can delete; delete hides the listing and removes the photo', async () => {
     const t = makeTestApp(); const a = await signUpSeller(t.app, 'a@x.co'); const b = await signUpSeller(t.app, 'b@x.co')

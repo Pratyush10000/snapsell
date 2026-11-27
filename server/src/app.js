@@ -33,7 +33,19 @@ export function createApp({ config, storage, aiRouter, countryOf, now = Date.now
   })
 
   app.use((err, req, res, next) => {
-    console.error(err)
+    const status = err.status ?? err.statusCode
+    if (Number.isInteger(status) && status >= 400 && status <= 499) {
+      log(JSON.stringify({ event: 'bad_request', type: err.type ?? null, status }))
+      return res.status(status).json({ error: 'Something went wrong.' })
+    }
+    log(
+      JSON.stringify({
+        event: 'server_error',
+        name: err.name,
+        message: String(err.message).slice(0, 300),
+        stack: String(err.stack).slice(0, 2000),
+      }),
+    )
     res.status(500).json({ error: 'Something went wrong.' })
   })
 

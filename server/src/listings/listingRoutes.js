@@ -11,7 +11,7 @@ const NOT_FOUND = { error: 'Listing not found.' }
 
 function pageNumber(value) {
   const page = Number(value)
-  return Number.isInteger(page) && page >= 1 ? page : 1
+  return Number.isSafeInteger(page) && page >= 1 && page <= 10000 ? page : 1
 }
 
 export function listingRoutes({ config, storage, log }) {

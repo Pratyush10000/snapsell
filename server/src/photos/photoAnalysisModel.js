@@ -22,6 +22,7 @@ const photoAnalysisSchema = new mongoose.Schema(
     fingerprint: { type: String, required: true, match: /^[0-9a-f]{64}$/ },
     status: { type: String, enum: ['reading', 'done', 'failed', 'refused'], required: true },
     triedAt: { type: Date, required: true },
+    tries: { type: Number, default: 1 },
     photo: { type: photoSchema, default: null },
     answer: { type: answerSchema, default: null },
     blankFields: { type: [String], default: [] },

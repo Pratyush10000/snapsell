@@ -1,9 +1,20 @@
-export function createAiRouter({ gemini, groq, now, pauseMs = 600000 }) {
+export function createAiRouter({ gemini, groq, now, pauseMs = 600000, log = () => {} }) {
   let pausedUntil = 0
+
+  async function ask(reader, jpeg) {
+    const result = await reader.read(jpeg)
+    if (result.kind === 'error') {
+      log(JSON.stringify({ event: 'ai_error', ai: reader.name, status: result.status ?? null }))
+    }
+    if (result.kind === 'blocked') {
+      log(JSON.stringify({ event: 'ai_blocked', ai: reader.name }))
+    }
+    return result
+  }
 
   async function read(jpeg, { geminiAllowed }) {
     if (geminiAllowed && now() >= pausedUntil) {
-      const result = await gemini.read(jpeg)
+      const result = await ask(gemini, jpeg)
       if (result.kind === 'answer') {
         return { status: 'done', raw: result.raw, provider: gemini.name }
       }
@@ -15,7 +26,7 @@ export function createAiRouter({ gemini, groq, now, pauseMs = 600000 }) {
       }
     }
 
-    const result = await groq.read(jpeg)
+    const result = await ask(groq, jpeg)
     if (result.kind === 'answer') {
       return { status: 'done', raw: result.raw, provider: groq.name }
     }

@@ -13,13 +13,14 @@ const config = loadConfig(process.env)
 await connectDb(config.mongoUri)
 await mongoose.syncIndexes()
 
+const log = (line) => console.log(line)
 const gemini = config.aiMode === 'real' ? createGeminiReader(config.gemini) : createFakeReader({ name: 'fake' })
 const groq = config.aiMode === 'real' ? createGroqReader(config.groq) : createFakeReader({ name: 'fake' })
-const aiRouter = createAiRouter({ gemini, groq, now: Date.now })
+const aiRouter = createAiRouter({ gemini, groq, now: Date.now, log })
 const storage = createCloudinaryStorage(config.cloudinary)
 const countryOf = createCountryLookup({ isProduction: config.isProduction })
 
-const app = createApp({ config, storage, aiRouter, countryOf })
+const app = createApp({ config, storage, aiRouter, countryOf, log })
 
 app.listen(config.port, () => {
   console.log(`SnapSell server listening on port ${config.port}`)

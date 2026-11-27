@@ -31,20 +31,21 @@ export function makeTestApp({ geminiResults = [], groqResults = [], countries = 
   const groq = createFakeReader({ name: 'groq', results: groqResults })
   const storage = createFakeStorage()
   const logs = []
+  const log = (line) => logs.push(line)
   const countryOf = (ip) => {
     const address = ip.replace(/^::ffff:/, '')
     if (address in countries) return countries[address]
     if (address === '127.0.0.1') return 'IN'
     return null
   }
-  const aiRouter = createAiRouter({ gemini, groq, now: clock.now })
+  const aiRouter = createAiRouter({ gemini, groq, now: clock.now, log })
   const app = createApp({
     config: testConfig(config),
     storage,
     aiRouter,
     countryOf,
     now: clock.now,
-    log: (line) => logs.push(line),
+    log,
   })
   return { app, storage, gemini, groq, clock, logs }
 }

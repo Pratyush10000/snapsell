@@ -22,4 +22,12 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...live, JWT_SECRET: 'short' })).toThrow('JWT_SECRET'))
   it('uses the live photo folder in production', () =>
     expect(loadConfig(live)).toMatchObject({ isProduction: true, cloudinary: { folder: 'snapsell' } }))
+  it('trims the owner ID and makes it lower case', () =>
+    expect(loadConfig({ JWT_SECRET: 'dev', OWNER_USER_ID: '  64AbCdEf0123456789aBcDeF  ' }).ownerUserId).toBe('64abcdef0123456789abcdef'))
+  it('refuses an owner ID that is not 24 hex characters, in every environment', () => {
+    const wrong = 'ObjectId("64abcdef0123456789abcdef")'
+    expect(() => loadConfig({ JWT_SECRET: 'dev', OWNER_USER_ID: wrong })).toThrow('OWNER_USER_ID must be 24 hex characters')
+    expect(() => loadConfig({ ...live, OWNER_USER_ID: wrong })).toThrow('OWNER_USER_ID must be 24 hex characters')
+  })
+  it('allows an empty owner ID', () => expect(loadConfig({ JWT_SECRET: 'dev', OWNER_USER_ID: '' }).ownerUserId).toBe(''))
 })

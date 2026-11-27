@@ -24,6 +24,11 @@ export function loadConfig(env) {
     if (env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters in production')
   }
 
+  const ownerUserId = (env.OWNER_USER_ID ?? '').trim().toLowerCase()
+  if (ownerUserId && !/^[0-9a-f]{24}$/.test(ownerUserId)) {
+    throw new Error('OWNER_USER_ID must be 24 hex characters')
+  }
+
   return {
     nodeEnv: env.NODE_ENV || 'development',
     isProduction,
@@ -31,7 +36,7 @@ export function loadConfig(env) {
     mongoUri: env.MONGODB_URI || '',
     jwtSecret: env.JWT_SECRET,
     clientOrigin: env.CLIENT_ORIGIN || '',
-    ownerUserId: env.OWNER_USER_ID || '',
+    ownerUserId,
     aiMode: env.AI_MODE === 'real' ? 'real' : 'fake',
     gemini: { apiKey: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || '' },
     groq: { apiKey: env.GROQ_API_KEY || '', model: env.GROQ_MODEL || 'qwen/qwen3.8-27b' },
