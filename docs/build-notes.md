@@ -94,3 +94,11 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Delete hides the listing instead of erasing it, and removes the photo.** We keep the row (with a `deletedAt` date) so our measurements of how often sellers keep the AI's answers stay correct. We delete the photo from Cloudinary for privacy. If that removal fails, we write one log line and still tell the seller it worked.
 - **Browsing is paged, 20 listings at a time, newest first, and shows only the seller's name.** We fetch 21 rows so we know if there is another page, and never send email or password data.
 - **Interview question:** "How do you stop the same photo being listed twice?" A partial unique index on the photo record in MongoDB lets only one non-deleted listing exist per photo, so even two requests at the same moment cannot both succeed.
+
+## Step 12: Client skeleton and waking banner
+
+- **Vite and React Router.** Vite is the tool that runs the React app while you work (`npm run dev`) and packs it into plain files for hosting (`npm run build`). React Router (the library that shows a different page for each web address, like `/sell`) lets one page act like many.
+- **The client keeps only one setting, `VITE_API_URL`, the server's address.** Anything starting with `VITE_` is copied into the public JavaScript that every visitor can read, so no secret ever goes in it. The secret keys stay on the server.
+- **The waking banner handles Render's sleep.** Render's free server falls asleep when nobody uses it and takes about a minute to wake. On load, the page asks `/api/health`; if there is no proper `{ ok: true }` answer within 3 seconds, it shows "Waking up the server, about a minute…" and asks again every 3 seconds until the server answers.
+- **`vercel.json` fixes page refreshes.** The app really has only one file, `index.html`. Without the rewrite (a rule that serves another file for a web address), refreshing on `/sell` would give a "not found" page; with it, Vercel always sends `index.html` and React Router picks the page.
+- **Interview question:** "What happens when your free server is asleep?" The page checks the server's health address, shows a "waking up" message after 3 seconds, and keeps retrying until the server replies, so visitors see a message instead of a broken page.
