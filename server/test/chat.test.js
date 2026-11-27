@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
+import mongoose from 'mongoose'
 import request from 'supertest'
 import { Listing } from '../src/listings/listingModel.js'
 import { PhotoAnalysis } from '../src/photos/photoAnalysisModel.js'
@@ -164,5 +165,27 @@ describe('messages', () => {
     const t = makeTestApp(); const { buyer, id } = await chat(t)
     for (let i = 0; i < 30; i++) expect((await send(t.app, buyer.token, id, `m${i}`)).status).toBe(201)
     expect(await send(t.app, buyer.token, id, 'one more')).toMatchObject({ status: 429, body: { error: 'Too many tries. Please wait a few minutes.' } })
+  })
+  it('skips a conversation whose listing is gone, and its header says not found', async () => {
+    const t = makeTestApp(); const { seller, buyer, id } = await chat(t)
+    await send(t.app, buyer.token, id, 'Hello')
+    const orphan = await Conversation.create({ listing: new mongoose.Types.ObjectId(), buyer: buyer.userId, seller: seller.userId, lastMessageAt: new Date(), lastMessageText: 'x' })
+    const res = await list(t.app, buyer.token)
+    expect(res.status).toBe(200); expect(res.body.conversations.map((c) => c.id)).toEqual([id])
+    expect(await header(t.app, buyer.token, orphan.id)).toMatchObject({ status: 404, body: { error: 'Conversation not found.' } })
+  })
+  it('still answers 201 when the live news cannot be sent', async () => {
+    const t = makeTestApp(); const { seller, buyer, id } = await chat(t)
+    const spy = vi.spyOn(Conversation, 'aggregate').mockRejectedValueOnce(new Error('boom'))
+    try {
+      const res = await send(t.app, buyer.token, id, 'Hello')
+      expect(res.status).toBe(201)
+      expect(await Message.countDocuments()).toBe(1)
+      expect(t.logs).toContain('{"event":"chat_push_failed"}')
+      expect(t.hub.sent).toEqual([
+        { userId: buyer.userId, event: 'message:new', data: { conversationId: id, message: res.body.message } },
+        { userId: seller.userId, event: 'message:new', data: { conversationId: id, message: { ...res.body.message, mine: false } } },
+      ])
+    } finally { spy.mockRestore() }
   })
 })

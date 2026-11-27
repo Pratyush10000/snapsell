@@ -71,7 +71,7 @@ export function chatRoutes({ config, hub, log, now }) {
         .populate('buyer', 'name')
         .populate('seller', 'name')
       res.json({
-        conversations: found.map((c) => {
+        conversations: found.filter((c) => c.listing && c.buyer && c.seller).map((c) => {
           const isBuyer = String(c.buyer._id) === me
           return {
             id: c.id,
@@ -122,9 +122,13 @@ export function chatRoutes({ config, hub, log, now }) {
       )
       log('{"event":"chat_message"}')
       const message = shapeMessage(saved, me)
-      hub.sendToUser(me, 'message:new', { conversationId: found.id, message })
-      hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false } })
-      hub.sendToUser(other, 'unread', { count: await unreadTotal(other) })
+      try {
+        hub.sendToUser(me, 'message:new', { conversationId: found.id, message })
+        hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false } })
+        hub.sendToUser(other, 'unread', { count: await unreadTotal(other) })
+      } catch {
+        log('{"event":"chat_push_failed"}')
+      }
       res.status(201).json({ message })
     } catch (err) {
       next(err)
@@ -154,6 +158,7 @@ export function chatRoutes({ config, hub, log, now }) {
         .populate('listing', 'title deletedAt')
         .populate('buyer', 'name')
         .populate('seller', 'name')
+      if (!conversation.listing || !conversation.buyer || !conversation.seller) return res.status(404).json(CONVERSATION_NOT_FOUND)
       const isBuyer = String(conversation.buyer._id) === req.userId
       const listing = conversation.listing
       res.json({
