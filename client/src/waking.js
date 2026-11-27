@@ -14,12 +14,20 @@ export async function waitForServer({
   delay = (ms) => new Promise((r) => setTimeout(r, ms)),
   firstWaitMs = 3000,
   retryMs = 3000,
+  shouldStop = () => false,
 }) {
-  const timer = delay(firstWaitMs).then(() => false)
-  if (!(await Promise.race([check(), timer]))) {
-    onWaking()
-    do {
-      await delay(retryMs)
-    } while (!(await check()))
+  let timerId
+  const timer = new Promise((r) => {
+    timerId = setTimeout(() => r(false), firstWaitMs)
+  })
+  const firstAnswer = await Promise.race([check(), timer])
+  clearTimeout(timerId)
+  if (firstAnswer || shouldStop()) return
+  onWaking()
+  while (true) {
+    if (shouldStop()) return
+    await delay(retryMs)
+    if (shouldStop()) return
+    if (await check()) return
   }
 }

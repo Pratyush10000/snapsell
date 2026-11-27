@@ -1,4 +1,4 @@
-import { it, expect, vi } from 'vitest'
+import { it, expect, vi, afterEach } from 'vitest'
 import { checkHealth, waitForServer } from './waking.js'
 
 it('does not show the banner when the server answers quickly', async () => {
@@ -20,4 +20,19 @@ it('counts an HTML loading page as still waking', async () => {
   expect(await checkHealth({ baseUrl: '', fetchFn: html })).toBe(false)
   expect(await checkHealth({ baseUrl: '', fetchFn: err })).toBe(false)
   expect(await checkHealth({ baseUrl: '', fetchFn: ok })).toBe(true)
+})
+
+afterEach(() => { vi.useRealTimers() })
+it('stops checking when shouldStop turns true', async () => {
+  let stop = false
+  const check = vi.fn(async () => false)
+  const delay = vi.fn(async () => { stop = true })
+  await waitForServer({ check, onWaking: vi.fn(), delay, shouldStop: () => stop })
+  expect(delay).toHaveBeenCalledOnce()
+  expect(check).toHaveBeenCalledOnce()
+})
+it('leaves no timer running when the server answers quickly', async () => {
+  vi.useFakeTimers()
+  await waitForServer({ check: async () => true, onWaking: vi.fn() })
+  expect(vi.getTimerCount()).toBe(0)
 })
