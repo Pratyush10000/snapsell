@@ -27,7 +27,7 @@ function replyFor(result) {
 
 export function photoRoutes({ config, storage, aiRouter, countryOf, now, log }) {
   const router = express.Router()
-  const reader = createPhotoReader({ storage, aiRouter, now, limits: config.limits, ownerUserId: config.ownerUserId })
+  const reader = createPhotoReader({ storage, aiRouter, now, limits: config.limits, ownerUserId: config.ownerUserId, log })
 
   function receiveUpload(req, res, next) {
     photoUpload(req, res, (err) => {

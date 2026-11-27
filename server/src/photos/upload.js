@@ -2,7 +2,7 @@ import multer from 'multer'
 
 export const photoUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 1, fieldSize: 128, parts: 2 },
 }).single('photo')
 
 export function isJpeg(buf) {

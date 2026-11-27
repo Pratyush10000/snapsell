@@ -5,7 +5,7 @@ import { checkAiAnswer, FIELDS, EMPTY_FIELDS } from '../listings/listingRules.js
 export const STALE_READING_MS = 120_000
 const FAILED_MESSAGE = "We couldn't read this photo. Please fill in the details yourself."
 
-export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId }) {
+export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId, log }) {
   function form(rec, message) {
     return {
       type: 'form',
@@ -80,10 +80,15 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId 
     const result = await aiRouter.read(jpeg, { geminiAllowed })
 
     if (result.status === 'refused') {
-      await storage.remove(claimed.photo.publicId)
-      claimed.photo = null
       claimed.status = 'refused'
       await claimed.save()
+      try {
+        await storage.remove(claimed.photo.publicId)
+        claimed.photo = null
+        await claimed.save()
+      } catch {
+        log(JSON.stringify({ event: 'photo_remove_failed' }))
+      }
       return { type: 'refused' }
     }
 

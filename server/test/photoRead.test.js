@@ -50,6 +50,16 @@ describe('POST /api/photos/read', () => {
     expect(await PhotoAnalysis.findOne()).toMatchObject({ status: 'refused', photo: null })
     expect((await read(t.app, token)).status).toBe(422); expect(t.gemini.calls).toBe(1)
   })
+  it('keeps a refusal even when deleting the photo fails', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'blocked' }] }); const { token } = await signUpSeller(t.app)
+    t.storage.remove = async () => { throw new Error('Cloudinary down') }
+    const first = await read(t.app, token)
+    expect(first.status).toBe(422); expect(first.body).toEqual({ error: "This photo can't be used." })
+    expect(await PhotoAnalysis.findOne()).toMatchObject({ status: 'refused' })
+    t.clock.advance(3 * 60_000)
+    expect((await read(t.app, token)).status).toBe(422); expect(t.gemini.calls).toBe(1)
+    expect(t.logs.some((l) => JSON.parse(l).event === 'photo_remove_failed')).toBe(true)
+  })
   it('lets the seller fill in by hand when both AIs fail, and retries next time', async () => {
     const t = makeTestApp({ geminiResults: [{ kind: 'error', status: 500 }], groqResults: [{ kind: 'error', status: 500 }] })
     const { token } = await signUpSeller(t.app)
@@ -86,6 +96,11 @@ describe('POST /api/photos/read', () => {
     const res = await read(t.app, token)
     expect(res.status).toBe(502); expect(await PhotoAnalysis.findOne()).toMatchObject({ status: 'failed', photo: null })
     expect((await read(t.app, token)).status).toBe(200)
+  })
+  it('rejects extra text fields in the upload', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token).field('other', 'x')
+    expect(res.status).toBe(400); expect(res.body).toEqual({ error: 'Please upload a photo.' })
   })
   it('checks the upload', async () => {
     const t = makeTestApp(); const { token } = await signUpSeller(t.app)
