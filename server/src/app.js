@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import { authLimiter } from './rateLimits.js'
 import { authRoutes } from './auth/authRoutes.js'
+import { CATEGORIES, CONDITIONS } from './listings/listingRules.js'
 
 export function createApp({ config, storage, aiRouter, countryOf, now = Date.now }) {
   const app = express()
@@ -14,6 +15,10 @@ export function createApp({ config, storage, aiRouter, countryOf, now = Date.now
   })
 
   app.use('/api/auth', authLimiter(), authRoutes(config))
+
+  app.get('/api/lists', (req, res) => {
+    res.json({ categories: CATEGORIES, conditions: CONDITIONS })
+  })
 
   // Later tasks mount their routes here, above the two final handlers.
 
