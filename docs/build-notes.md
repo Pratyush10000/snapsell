@@ -133,6 +133,14 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **The first real photo is the proof.** After deploy, sell one photo on the live site and read the Render log line (see the runbook). It shows which AI answered and whether the server sees the visitor's real IP address.
 - **Interview question:** "Why does your demo take a minute to open sometimes?" It runs on free plans: Render puts the server to sleep after 15 minutes without visitors, and the "Waking up the server" banner shows while it starts again. That is expected, not a bug.
 
+## Step 17: Clean photos (background removal)
+
+- **It is optional, and the seller stays in charge.** After the AI reads a photo, the seller can tap "Remove background". "Use original photo" switches back, and Post sends `cleanBackground` so the listing keeps whichever photo was picked. Buyers see that photo. If the cleaning fails or is used up, the seller can still post with the original.
+- **Cloudinary does the cleaning, not our server.** Removing a background needs a heavy image model, and the free Render server is too small for that. Cloudinary does it when the picture is first asked for, and the result comes back as a JPEG on a white background.
+- **The cleaned addresses are signed, and the named transformations are not "allowed".** A named transformation is a saved recipe (`snapsell_nobg`, then `snapsell_thumb_white` or `snapsell_full_white`). Marking a recipe "allowed for strict transformations" would let anyone use it with an unsigned address, and every use of background removal costs free credits. So all three stay not allowed, and the server adds a signature (a code only it can make) to each address. Without the signature, Cloudinary refuses.
+- **Daily limits protect the free credits.** Each seller gets 2 cleanups a day and the whole app gets 3 (rolling 24 hours). The owner is exempt. The server counts only after a check: it fetches the signed small picture itself, and only an answer of 200 with an `image/` type counts as a success (a 423 means "still working", so it retries every 3 seconds for up to 30). A failed cleaning is never counted. A new upload resets `cleanedAt`, but `cleanups` is never reset, so uploading again cannot earn extra cleanups.
+- **Interview question:** "Why does the server fetch the cleaned picture before it counts the cleanup?" Cloudinary makes the picture only when it is first requested, and it can fail. Checking first means the seller is charged a daily cleanup only when a real picture exists.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
@@ -164,6 +172,12 @@ This part is for the owner. Claude does not deploy, push or create accounts. Nev
    - `snapsell_thumb` = `c_fill,g_auto,w_400,h_400,q_auto,f_auto`
    - `snapsell_full` = `c_limit,w_1024,h_1024,q_auto,f_auto`
 4. Copy the cloud name, API key and API secret into `server/.env`.
+5. For background removal, run `npm run setup:clean-photos` once, from `server/`, after the keys are in `server/.env`. It makes three named transformations (running it again is safe):
+   - `snapsell_nobg` = `e_background_removal`
+   - `snapsell_thumb_white` = `b_white,c_pad,w_400,h_400,q_auto,f_jpg`
+   - `snapsell_full_white` = `b_white,c_limit,w_1024,h_1024,q_auto,f_jpg`
+6. **None** of these three may be marked "Allowed for strict transformations". The script turns that off; do not tick it in the console. (This is the opposite of `snapsell_thumb` and `snapsell_full` above.)
+7. Two settings limit cleanups per rolling 24 hours (the owner is exempt). Put them in `server/.env` locally and in Render's Environment page: `SELLER_DAILY_CLEANUPS=2` and `APP_DAILY_CLEANUPS=3`.
 
 ### D. Still to do before going live: AI keys
 
