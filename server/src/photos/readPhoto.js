@@ -22,6 +22,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
   async function uploadInto(rec, jpeg) {
     try {
       rec.photo = await storage.upload(jpeg)
+      rec.cleanedAt = null
       await rec.save()
       return true
     } catch (err) {
@@ -54,7 +55,6 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
 
       if (rec?.status === 'done') {
         if (!rec.photo) {
-          rec.cleanedAt = null
           if (!(await uploadInto(rec, jpeg))) return { type: 'uploadFailed' }
         }
         return form(rec, null, true)

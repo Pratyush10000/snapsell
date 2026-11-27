@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest'
 import request from 'supertest'
 import { PhotoAnalysis } from '../src/photos/photoAnalysisModel.js'
-import { makeTestApp, signUpSeller, JPEG, fp } from './helpers/testApp.js'
+import { makeTestApp, signUpSeller, JPEG, ANSWER, fp } from './helpers/testApp.js'
 import { startTestDb, clearTestDb, stopTestDb } from './helpers/testDb.js'
 beforeAll(startTestDb); afterEach(clearTestDb); afterAll(stopTestDb)
 const auth = (token) => ({ Authorization: `Bearer ${token}` })
@@ -63,5 +63,18 @@ describe('POST /api/photos/:analysisId/clean', () => {
     await readPhoto(t.app, token)
     await clean(t.app, token, r.analysisId)
     expect((await PhotoAnalysis.findOne()).cleanups).toBe(2)
+  })
+  it('a failed record that is cleaned, re-listed and cleaned again is checked and counted again', async () => {
+    const down = { kind: 'error', status: 500 }
+    const t = makeTestApp({ geminiResults: [down], groqResults: [down] }); const { token } = await signUpSeller(t.app)
+    const { body: r } = await readPhoto(t.app, token)
+    expect((await PhotoAnalysis.findOne()).status).toBe('failed')
+    expect((await clean(t.app, token, r.analysisId)).status).toBe(200)
+    const posted = await request(t.app).post('/api/listings').set(auth(token)).send({ analysisId: r.analysisId, ...ANSWER })
+    expect(posted.status).toBe(201)
+    expect((await request(t.app).delete(`/api/listings/${posted.body.id}`).set(auth(token))).status).toBe(204)
+    expect((await readPhoto(t.app, token)).status).toBe(200)
+    expect((await clean(t.app, token, r.analysisId)).status).toBe(200)
+    expect(t.cleanChecker.calls).toBe(2); expect((await PhotoAnalysis.findOne()).cleanups).toBe(2)
   })
 })
