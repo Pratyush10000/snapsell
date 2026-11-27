@@ -86,3 +86,31 @@ it('says when the listing is gone', async () => {
   show({ header: ok({ ...HEADER, listing: { ...HEADER.listing, available: false } }) })
   expect(await screen.findByText('This listing is no longer available.')).toBeTruthy()
 })
+it('keeps Send working when a reconnect happens while sending', async () => {
+  const fire = show(); await screen.findByText('Text 1')
+  let finishSend
+  api.post.mockImplementation(async (url) => (url.endsWith('/read') ? ok({ count: 0 }) : new Promise((resolve) => { finishSend = resolve })))
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Text 3' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  fire('connect'); fire('connect')
+  await act(async () => { finishSend({ ok: true, status: 201, data: { message: msg(3, true) } }) })
+  await waitFor(() => expect(screen.getByLabelText('Message').value).toBe(''))
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Next' } })
+  expect(screen.getByRole('button', { name: 'Send' }).disabled).toBe(false)
+})
+it('keeps Load older working when a reconnect happens while loading older messages', async () => {
+  const first = ok({ messages: [msg(31), msg(32)], hasMore: true })
+  const fire = show({ pages: [first] }); await screen.findByText('Text 31')
+  let finishOlder
+  api.get.mockImplementation(async (url) => {
+    if (url === '/api/conversations/c1') return ok(HEADER)
+    if (url.includes('?before=')) return new Promise((resolve) => { finishOlder = resolve })
+    if (url.startsWith('/api/conversations/c1/messages')) return first
+    return ok({ count: 0 })
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Load older messages' }))
+  fire('connect'); fire('connect')
+  await act(async () => { finishOlder(ok({ messages: [msg(30)], hasMore: false })) })
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Load older messages' }).disabled).toBe(false))
+  expect(screen.queryByText('Text 30')).toBeNull()
+})

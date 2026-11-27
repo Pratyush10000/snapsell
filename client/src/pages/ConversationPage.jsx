@@ -22,6 +22,8 @@ export default function ConversationPage() {
   const [loadingOlder, setLoadingOlder] = useState(false)
   const latest = useRef(0)
   const alive = useRef(true)
+  const currentId = useRef(id)
+  currentId.current = id
 
   useEffect(() => {
     alive.current = true
@@ -82,8 +84,9 @@ export default function ConversationPage() {
     const mine = latest.current
     setLoadingOlder(true)
     const result = await api.get('/api/conversations/' + id + '/messages?before=' + messages[0].id)
-    if (!alive.current || mine !== latest.current) return
+    if (!alive.current || currentId.current !== id) return
     setLoadingOlder(false)
+    if (mine !== latest.current) return
     if (result.ok) {
       setMessages((list) => {
         const known = new Set(list.map((m) => m.id))
@@ -99,11 +102,10 @@ export default function ConversationPage() {
     event.preventDefault()
     const body = text.trim()
     if (!body || sending) return
-    const mine = latest.current
     setSending(true)
     setSendError('')
     const result = await api.post('/api/conversations/' + id + '/messages', { text: body })
-    if (!alive.current || mine !== latest.current) return
+    if (!alive.current || currentId.current !== id) return
     setSending(false)
     if (result.ok) {
       setMessages((list) => addOnce(list, result.data.message))
