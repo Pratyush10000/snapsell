@@ -1,0 +1,88 @@
+import { it, expect, vi } from 'vitest'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { MemoryRouter, Routes, Route } from 'react-router'
+import { SessionProvider } from '../SessionContext.jsx'
+import { ChatProvider } from '../chat/ChatContext.jsx'
+import ConversationPage from './ConversationPage.jsx'
+import { api } from '../api.js'
+import { saveSession } from '../session.js'
+
+vi.mock('../api.js', async (orig) => ({ ...(await orig()), api: { post: vi.fn(), get: vi.fn(), postForm: vi.fn(), del: vi.fn() } }))
+const HEADER = { id: 'c1', listing: { id: 'l1', title: 'Wooden study table', available: true }, otherName: 'Ravi', role: 'seller' }
+const msg = (i, mine = false) => ({ id: `m${i}`, text: `Text ${i}`, mine, createdAt: '2026-11-28T10:00:00.000Z' })
+const ok = (data) => ({ ok: true, status: 200, data })
+function show({ header = ok(HEADER), pages = [ok({ messages: [msg(1), msg(2, true)], hasMore: false })], sendReply } = {}) {
+  saveSession({ token: 'tok', user: { id: 'u1', name: 'Sam' } })
+  const queue = [...pages]
+  api.get.mockImplementation(async (url) => {
+    if (url === '/api/conversations/c1') return header
+    if (url.startsWith('/api/conversations/c1/messages')) return queue.length > 1 ? queue.shift() : queue[0]
+    return ok({ count: 0 })
+  })
+  api.post.mockImplementation(async (url) => (url.endsWith('/read') ? ok({ count: 0 }) : sendReply ?? { ok: false, status: 0, data: null }))
+  const handlers = {}
+  const socket = { on: (event, fn) => { (handlers[event] ??= []).push(fn) }, off() {}, disconnect() {} }
+  render(<SessionProvider><ChatProvider connect={() => socket}><MemoryRouter initialEntries={['/messages/c1']}><Routes>
+    <Route path="/messages/:id" element={<ConversationPage />} />
+  </Routes></MemoryRouter></ChatProvider></SessionProvider>)
+  return (event, data) => act(() => { for (const fn of handlers[event] ?? []) fn(data) })
+}
+const readCalls = () => api.post.mock.calls.filter(([url]) => url === '/api/conversations/c1/read').length
+
+it('shows the conversation and marks it read', async () => {
+  show()
+  expect((await screen.findByRole('link', { name: 'Wooden study table' })).getAttribute('href')).toBe('/listings/l1')
+  expect(screen.getByText('Chat with Ravi')).toBeTruthy()
+  expect((await screen.findByText('Text 1')).closest('li').textContent).toContain('Ravi')
+  expect(screen.getByText('Text 2').closest('li').textContent).toContain('You')
+  await waitFor(() => expect(readCalls()).toBe(1)); expect(api.post).toHaveBeenCalledWith('/api/conversations/c1/read', {})
+})
+it('sends a message and shows it once even when its live copy arrives too', async () => {
+  const fire = show({ sendReply: { ok: true, status: 201, data: { message: msg(3, true) } } }); await screen.findByText('Text 1')
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Text 3' } })
+  fire('message:new', { conversationId: 'c1', message: msg(3, true) })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  await waitFor(() => expect(screen.getByLabelText('Message').value).toBe(''))
+  expect(screen.getAllByText('Text 3')).toHaveLength(1)
+  expect(api.post).toHaveBeenCalledWith('/api/conversations/c1/messages', { text: 'Text 3' })
+})
+it('keeps the text and says so when sending fails', async () => {
+  show(); await screen.findByText('Text 1')
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Text 3' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(await screen.findByText("Couldn't send. Please try again.")).toBeTruthy(); expect(screen.getByLabelText('Message').value).toBe('Text 3')
+})
+it('disables Send for blank text and caps the length', async () => {
+  show(); await screen.findByText('Text 1')
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: '   ' } })
+  expect(screen.getByRole('button', { name: 'Send' }).disabled).toBe(true); expect(screen.getByLabelText('Message').maxLength).toBe(1000)
+})
+it('adds a live message from the other person and marks it read, but ignores other conversations', async () => {
+  const fire = show(); await screen.findByText('Text 1'); await waitFor(() => expect(readCalls()).toBe(1))
+  fire('message:new', { conversationId: 'c2', message: msg(9) })
+  fire('message:new', { conversationId: 'c1', message: msg(4) })
+  expect(await screen.findByText('Text 4')).toBeTruthy(); expect(screen.queryByText('Text 9')).toBeNull()
+  await waitFor(() => expect(readCalls()).toBe(2))
+})
+it('loads older messages', async () => {
+  show({ pages: [ok({ messages: [msg(31), msg(32)], hasMore: true }), ok({ messages: [msg(30)], hasMore: false })] })
+  fireEvent.click(await screen.findByRole('button', { name: 'Load older messages' }))
+  expect(await screen.findByText('Text 30')).toBeTruthy()
+  expect(api.get).toHaveBeenCalledWith('/api/conversations/c1/messages?before=m31')
+  const texts = screen.getAllByText(/^Text \d+$/).map((node) => node.textContent)
+  expect(texts).toEqual(['Text 30', 'Text 31', 'Text 32']); expect(screen.queryByRole('button', { name: 'Load older messages' })).toBeNull()
+})
+it('reloads messages after a reconnect', async () => {
+  const fire = show({ pages: [ok({ messages: [msg(1)], hasMore: false }), ok({ messages: [msg(1), msg(5)], hasMore: false })] })
+  await screen.findByText('Text 1')
+  fire('connect'); fire('connect')
+  expect(await screen.findByText('Text 5')).toBeTruthy()
+})
+it('says when the conversation is not found', async () => {
+  show({ header: { ok: false, status: 404, data: { error: 'Conversation not found.' } } })
+  expect(await screen.findByText('Conversation not found.')).toBeTruthy()
+})
+it('says when the listing is gone', async () => {
+  show({ header: ok({ ...HEADER, listing: { ...HEADER.listing, available: false } }) })
+  expect(await screen.findByText('This listing is no longer available.')).toBeTruthy()
+})

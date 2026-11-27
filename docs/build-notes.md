@@ -150,6 +150,15 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **How results are ordered.** A listing needs at least one of your words. Listings with more of your words come first, then the ones that have your words in the title or category, then the cheapest (if you typed "cheap") or the newest. The page shows a short line saying what was understood, and "Show all listings" clears the search.
 - **Interview question:** "Why not MongoDB's built-in text search?" It matches any one word and cannot count how many matched, so "cheap study table" would put a cheap table lamp first. Our own word lists rank by how many of your words each listing has.
 
+## Step 19: Live chat
+
+- **One chat per buyer per listing.** A buyer taps "Chat with seller" and gets one conversation for that listing. Tapping twice, or in two tabs, still gives one. Every message is saved in the database.
+- **Requests write, Socket.IO is only the doorbell.** Sending a message is a normal request to the server, and the server saves it. Then the live connection (Socket.IO) just tells the other person's open page "something new arrived". If the live connection is down, nothing is lost, because the message is already saved.
+- **Unread counters.** Each conversation keeps a count of unread messages for the buyer and one for the seller. The menu shows `Messages (N)` with the total. Opening a conversation marks it read.
+- **Privacy.** Only the buyer and the seller of a conversation can open it. Anyone else, or a made-up id, gets "Conversation not found." The live connection checks the login token too.
+- **After the free server sleeps.** Render's free server sleeps when idle, and the live connection drops. When it comes back, the menu count and the open conversation reload by themselves. A message shows only once, even if it arrives twice (as the send reply and as the live copy), because each message has an id and the page skips ids it already shows.
+- **Interview question:** "What happens if the seller is offline?" The message is saved, their counter goes up, and they see `Messages (1)` the next time they open the app.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
@@ -217,6 +226,8 @@ Settings:
 - Start command: `npm start`
 - Plan: Free
 - Health check path: `/api/health`
+
+Nothing new is needed for chat: the live connection uses the same server and the same `CLIENT_ORIGIN`.
 
 Environment variables:
 - `NODE_ENV=production`

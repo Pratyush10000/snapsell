@@ -1,0 +1,149 @@
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { Link, useParams } from 'react-router'
+import { api, errorMessage } from '../api.js'
+import { useChat } from '../chat/ChatContext.jsx'
+
+const timeFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+
+function addOnce(list, message) {
+  return list.some((m) => m.id === message.id) ? list : [...list, message]
+}
+
+export default function ConversationPage() {
+  const { id } = useParams()
+  const { subscribe, setUnreadCount } = useChat()
+  const [header, setHeader] = useState(null)
+  const [messages, setMessages] = useState([])
+  const [hasMore, setHasMore] = useState(false)
+  const [error, setError] = useState('')
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  const latest = useRef(0)
+  const alive = useRef(true)
+
+  useEffect(() => {
+    alive.current = true
+    return () => { alive.current = false }
+  }, [])
+
+  const markRead = useCallback(async () => {
+    const result = await api.post('/api/conversations/' + id + '/read', {})
+    if (alive.current && result.ok) setUnreadCount(result.data.count)
+  }, [id, setUnreadCount])
+
+  const load = useCallback(async () => {
+    const mine = ++latest.current
+    const [headerResult, messagesResult] = await Promise.all([
+      api.get('/api/conversations/' + id),
+      api.get('/api/conversations/' + id + '/messages'),
+    ])
+    if (!alive.current || mine !== latest.current) return
+    if (!headerResult.ok) {
+      setHeader(null)
+      setError(errorMessage(headerResult))
+      return
+    }
+    setError('')
+    setHeader(headerResult.data)
+    if (messagesResult.ok) {
+      setMessages(messagesResult.data.messages)
+      setHasMore(messagesResult.data.hasMore)
+      markRead()
+    } else {
+      setError(errorMessage(messagesResult))
+    }
+  }, [id, markRead])
+
+  useEffect(() => {
+    setHeader(null)
+    setMessages([])
+    setHasMore(false)
+    setError('')
+    setText('')
+    setSendError('')
+    setSending(false)
+    setLoadingOlder(false)
+    load()
+    const unsubscribe = subscribe((event) => {
+      if (event.type === 'reconnect') {
+        load()
+      } else if (event.type === 'message' && event.conversationId === id) {
+        setMessages((list) => addOnce(list, event.message))
+        if (!event.message.mine) markRead()
+      }
+    })
+    return () => { latest.current += 1; unsubscribe() }
+  }, [id, load, markRead, subscribe])
+
+  async function loadOlder() {
+    if (loadingOlder || messages.length === 0) return
+    const mine = latest.current
+    setLoadingOlder(true)
+    const result = await api.get('/api/conversations/' + id + '/messages?before=' + messages[0].id)
+    if (!alive.current || mine !== latest.current) return
+    setLoadingOlder(false)
+    if (result.ok) {
+      setMessages((list) => {
+        const known = new Set(list.map((m) => m.id))
+        return [...result.data.messages.filter((m) => !known.has(m.id)), ...list]
+      })
+      setHasMore(result.data.hasMore)
+    } else {
+      setError(errorMessage(result))
+    }
+  }
+
+  async function send(event) {
+    event.preventDefault()
+    const body = text.trim()
+    if (!body || sending) return
+    const mine = latest.current
+    setSending(true)
+    setSendError('')
+    const result = await api.post('/api/conversations/' + id + '/messages', { text: body })
+    if (!alive.current || mine !== latest.current) return
+    setSending(false)
+    if (result.ok) {
+      setMessages((list) => addOnce(list, result.data.message))
+      setText('')
+    } else {
+      setSendError("Couldn't send. Please try again.")
+    }
+  }
+
+  if (error && !header) {
+    return <section><p role="alert">{error}</p></section>
+  }
+  if (!header) return <section><p>Loading…</p></section>
+
+  return (
+    <section>
+      <h1>Chat with {header.otherName}</h1>
+      <p><Link to={'/listings/' + header.listing.id}>{header.listing.title}</Link></p>
+      {!header.listing.available && <p>This listing is no longer available.</p>}
+      {error && <p role="alert">{error}</p>}
+      {hasMore && (
+        <button type="button" onClick={loadOlder} disabled={loadingOlder}>Load older messages</button>
+      )}
+      <ul>
+        {messages.map((m) => (
+          <li key={m.id}>
+            <strong>{m.mine ? 'You' : header.otherName}</strong>
+            <span>{m.text}</span>
+            <time dateTime={m.createdAt}>{timeFormat.format(new Date(m.createdAt))}</time>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={send}>
+        <label>
+          Message
+          <textarea value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
+        </label>
+        <button type="submit" disabled={sending || text.trim() === ''}>Send</button>
+        {sendError && <p role="alert">{sendError}</p>}
+      </form>
+    </section>
+  )
+}
