@@ -1,5 +1,6 @@
 import { PhotoAnalysis } from './photoAnalysisModel.js'
 import { checkLimits } from './limits.js'
+import { cleanSearchWords } from '../search/words.js'
 import { checkAiAnswer, FIELDS, EMPTY_FIELDS } from '../listings/listingRules.js'
 
 export const STALE_READING_MS = 120_000
@@ -100,6 +101,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
     if (result.status === 'failed') {
       claimed.status = 'failed'
       claimed.answer = null
+      claimed.searchWords = []
       claimed.blankFields = FIELDS
       claimed.provider = null
       await claimed.save()
@@ -109,6 +111,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
     const { fields, blankFields } = checkAiAnswer(result.raw)
     claimed.status = 'done'
     claimed.answer = fields
+    claimed.searchWords = cleanSearchWords(result.raw?.searchWords)
     claimed.blankFields = blankFields
     claimed.provider = result.provider
     await claimed.save()

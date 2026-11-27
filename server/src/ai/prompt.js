@@ -6,7 +6,8 @@ Look at the photo and describe the main item for a listing. Reply with JSON only
 - description: 2 to 4 plain sentences a buyer would find useful, at most 1000 characters. Do not mention people, faces or documents.
 - category: one of: ${CATEGORIES.join(', ')}.
 - condition: one of: ${CONDITIONS.join(', ')}.
-- price: a fair second-hand price in Indian rupees for the Indian market, as a whole number with no currency sign.`
+- price: a fair second-hand price in Indian rupees for the Indian market, as a whole number with no currency sign.
+- searchWords: 5 to 10 short words or phrases a buyer in India might type to find this item, such as other names for it, including common Indian English or Hindi names written in English letters (for example almirah for wardrobe, desk for study table). Lowercase.`
 
 export const ANSWER_JSON_SCHEMA = {
   type: 'object',
@@ -16,8 +17,9 @@ export const ANSWER_JSON_SCHEMA = {
     category: { type: 'string', enum: CATEGORIES },
     condition: { type: 'string', enum: CONDITIONS },
     price: { type: 'integer', minimum: 0, maximum: PRICE_MAX },
+    searchWords: { type: 'array', items: { type: 'string' } },
   },
-  required: ['title', 'description', 'category', 'condition', 'price'],
+  required: ['title', 'description', 'category', 'condition', 'price', 'searchWords'],
 }
 
 export function parseAnswer(text) {

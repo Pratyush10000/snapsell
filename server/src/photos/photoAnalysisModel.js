@@ -28,6 +28,7 @@ const photoAnalysisSchema = new mongoose.Schema(
     cleanedAt: { type: Date, default: null },
     cleanups: { type: Number, default: 0 },
     lastCleanedAt: { type: Date, default: null },
+    searchWords: { type: [String], default: [] },
     blankFields: { type: [String], default: [] },
     provider: { type: String, enum: ['gemini', 'groq', 'fake', null], default: null },
   },

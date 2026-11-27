@@ -145,4 +145,18 @@ describe('POST /api/photos/read', () => {
     expect((await read(t.app, token)).status).toBe(200)
     expect(await PhotoAnalysis.findOne()).toMatchObject({ cleanedAt: null, cleanups: 1, lastCleanedAt: expect.any(Date) })
   })
+  it('saves the AI search words on the record but never sends them to the seller', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: { ...ANSWER, searchWords: ['Desk', 'writing table'] } }] })
+    const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token)
+    expect(res.body.fields).toEqual(ANSWER); expect(res.body.blankFields).toEqual([]); expect(res.body).not.toHaveProperty('searchWords')
+    const rec = await PhotoAnalysis.findOne()
+    expect([...rec.searchWords]).toEqual(['desk', 'writing table']); expect(rec.answer.toObject()).toEqual(ANSWER)
+  })
+  it('saves no search words when the AI fails', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'error', status: 500 }], groqResults: [{ kind: 'error', status: 500 }] })
+    const { token } = await signUpSeller(t.app)
+    await read(t.app, token)
+    expect([...(await PhotoAnalysis.findOne()).searchWords]).toEqual([])
+  })
 })
