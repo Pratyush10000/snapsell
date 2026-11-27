@@ -1,0 +1,25 @@
+import { describe, it, expect } from 'vitest'
+import { loadConfig } from '../src/config.js'
+
+const live = { NODE_ENV: 'production', AI_MODE: 'real', MONGODB_URI: 'mongodb+srv://u:p@c.mongodb.net/snapsell',
+  JWT_SECRET: 'x'.repeat(40), CLIENT_ORIGIN: 'https://snapsell.vercel.app', GEMINI_API_KEY: 'g', GEMINI_MODEL: 'gm',
+  GROQ_API_KEY: 'q', GROQ_MODEL: 'qwen/qwen3.8-27b', CLOUDINARY_CLOUD_NAME: 'c', CLOUDINARY_API_KEY: 'k', CLOUDINARY_API_SECRET: 's' }
+
+describe('loadConfig', () => {
+  it('uses safe defaults in development', () => {
+    expect(loadConfig({ JWT_SECRET: 'dev' })).toMatchObject({ isProduction: false, port: 3000, aiMode: 'fake',
+      ownerUserId: '', cloudinary: { folder: 'snapsell-dev' }, groq: { model: 'qwen/qwen3.8-27b' },
+      limits: { sellerDailyPhotos: 10, appDailyPhotos: 60 } })
+  })
+  it('always needs a JWT secret', () => expect(() => loadConfig({})).toThrow('JWT_SECRET'))
+  it('refuses the fake AI in production', () =>
+    expect(() => loadConfig({ ...live, AI_MODE: 'fake' })).toThrow('AI_MODE must be "real" in production'))
+  it('names a missing production setting', () => {
+    const { GEMINI_API_KEY, ...rest } = live
+    expect(() => loadConfig(rest)).toThrow('GEMINI_API_KEY')
+  })
+  it('wants a JWT secret of at least 32 characters in production', () =>
+    expect(() => loadConfig({ ...live, JWT_SECRET: 'short' })).toThrow('JWT_SECRET'))
+  it('uses the live photo folder in production', () =>
+    expect(loadConfig(live)).toMatchObject({ isProduction: true, cloudinary: { folder: 'snapsell' } }))
+})

@@ -1,0 +1,49 @@
+const requiredInProduction = [
+  'MONGODB_URI',
+  'JWT_SECRET',
+  'CLIENT_ORIGIN',
+  'GEMINI_API_KEY',
+  'GEMINI_MODEL',
+  'GROQ_API_KEY',
+  'GROQ_MODEL',
+  'CLOUDINARY_CLOUD_NAME',
+  'CLOUDINARY_API_KEY',
+  'CLOUDINARY_API_SECRET',
+]
+
+export function loadConfig(env) {
+  if (!env.JWT_SECRET) throw new Error('JWT_SECRET is missing')
+
+  const isProduction = env.NODE_ENV === 'production'
+
+  if (isProduction) {
+    if (env.AI_MODE !== 'real') throw new Error('AI_MODE must be "real" in production')
+    for (const name of requiredInProduction) {
+      if (!env[name]) throw new Error(`${name} is missing`)
+    }
+    if (env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters in production')
+  }
+
+  return {
+    nodeEnv: env.NODE_ENV || 'development',
+    isProduction,
+    port: Number(env.PORT) || 3000,
+    mongoUri: env.MONGODB_URI || '',
+    jwtSecret: env.JWT_SECRET,
+    clientOrigin: env.CLIENT_ORIGIN || '',
+    ownerUserId: env.OWNER_USER_ID || '',
+    aiMode: env.AI_MODE === 'real' ? 'real' : 'fake',
+    gemini: { apiKey: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || '' },
+    groq: { apiKey: env.GROQ_API_KEY || '', model: env.GROQ_MODEL || 'qwen/qwen3.8-27b' },
+    cloudinary: {
+      cloudName: env.CLOUDINARY_CLOUD_NAME || '',
+      apiKey: env.CLOUDINARY_API_KEY || '',
+      apiSecret: env.CLOUDINARY_API_SECRET || '',
+      folder: isProduction ? 'snapsell' : 'snapsell-dev',
+    },
+    limits: {
+      sellerDailyPhotos: Number(env.SELLER_DAILY_PHOTOS) || 10,
+      appDailyPhotos: Number(env.APP_DAILY_PHOTOS) || 60,
+    },
+  }
+}
