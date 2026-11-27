@@ -2,7 +2,7 @@ import { v2 as cloudinary } from 'cloudinary'
 
 export function createCloudinaryStorage({ cloudName, apiKey, apiSecret, folder, uploader }) {
   if (!uploader) {
-    cloudinary.config({ cloud_name: cloudName, api_key: apiKey, api_secret: apiSecret, secure: true })
+    cloudinary.config({ cloud_name: cloudName, api_key: apiKey, api_secret: apiSecret, secure: true, hide_sensitive: true })
     uploader = cloudinary.uploader
   }
 
