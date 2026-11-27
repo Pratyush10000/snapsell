@@ -125,3 +125,151 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Fingerprint first uses Web Crypto, which only works on HTTPS or localhost.** Web Crypto is the browser's built-in code maker. A plain `http://` address on your network (for example your phone opening your laptop) will not have it, so to test from a phone use the live site.
 - **The form is filled by the AI, but the seller owns it.** After the read, the boxes show the AI's answers (a blank answer stays blank, and a "Choose…" option shows an empty dropdown). The seller edits anything, and Post sends the record ID with the final values. If the server says 400, each message appears next to its own box.
 - **Interview question:** "Why do you shrink the photo in the browser?" It saves upload size and the free AI and storage limits, and re-drawing the picture removes the GPS data, so the seller's location is never sent.
+
+## Step 16: Going live
+
+- **Three free services run the live site.** Render runs the Express server, Vercel serves the React files, and MongoDB Atlas holds the data. Cloudinary stores the photos, and Gemini and Groq read them. Every one of them is on a free plan, so nothing here costs money.
+- **The two halves must know each other's address.** The client gets the server's address in `VITE_API_URL`, and the server only accepts browser requests from the exact address in `CLIENT_ORIGIN` (CORS: the browser rule that decides which sites may talk to a server). If `CLIENT_ORIGIN` is off by even a trailing slash, the browser blocks every request.
+- **Secrets live only in Render's settings, never in the code.** The database password, `JWT_SECRET` and the API keys are typed into Render's Environment page. The code on GitHub has none of them.
+- **The first real photo is the proof.** After deploy, sell one photo on the live site and read the Render log line (see the runbook). It shows which AI answered and whether the server sees the visitor's real IP address.
+- **Interview question:** "Why does your demo take a minute to open sometimes?" It runs on free plans: Render puts the server to sleep after 15 minutes without visitors, and the "Waking up the server" banner shows while it starts again. That is expected, not a bug.
+
+## Runbook: going live and keeping it up
+
+This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
+
+### A. Accounts: use Pratyush10000 only
+
+1. Every GitHub action uses the account **Pratyush10000**, never your work account.
+2. Before creating the repo or pushing, run `gh auth status`. It must show Pratyush10000 as the active account.
+3. In the repo, run `git config user.name`. It must print `Pratyush10000`.
+4. If either shows your work account, stop and fix it before going on.
+5. When you sign up to Render, Vercel, Atlas or Cloudinary with "Continue with GitHub", the browser must be logged in to github.com as Pratyush10000. If it is not, sign up with email instead.
+6. You push, not Claude. Create an empty GitHub repo under Pratyush10000, add the remote yourself, and push `round-1` (or the branch you choose).
+
+### B. Already set up: MongoDB Atlas (local use)
+
+- Cluster `cluster0.dzehage.mongodb.net`, on AWS N. Virginia.
+- Database user `snapsell-app`, with `readWrite` on `snapsell_dev` and `snapsell`.
+- Network Access has your current IP.
+- Your home router cannot do DNS TXT lookups, so the local `server/.env` uses the **standard** (non-SRV) connection string with the three shard hosts. The database name there is `snapsell_dev`.
+- On Render, use the normal Atlas string instead, because Render's DNS handles it: `mongodb+srv://snapsell-app:<your-password>@cluster0.dzehage.mongodb.net/snapsell?retryWrites=true&w=majority`. The database name there must be `snapsell`, not `snapsell_dev`.
+
+### C. Still to do before going live: Cloudinary
+
+1. Sign up at cloudinary.com on the Free plan. If it asks for a card, stop.
+2. Settings → Security:
+   - Tick **Strict transformations**.
+   - Under **Restricted image types**, tick **Fetched URL**.
+3. Settings → Transformations: create two named transformations, and mark both "Allowed for strict transformations":
+   - `snapsell_thumb` = `c_fill,g_auto,w_400,h_400,q_auto,f_auto`
+   - `snapsell_full` = `c_limit,w_1024,h_1024,q_auto,f_auto`
+4. Copy the cloud name, API key and API secret into `server/.env`.
+
+### D. Still to do before going live: AI keys
+
+1. **Gemini:** go to aistudio.google.com → Get API key, and create the key in a **new project with no billing**.
+   - A phone verification is fine.
+   - If it offers "Set up billing", decline.
+   - Pick a current Flash model that reads images and put its name in `GEMINI_MODEL`.
+   - **Write down its daily request limit** from the rate-limits page. You need it for `APP_DAILY_PHOTOS` below.
+2. **Groq:** go to console.groq.com → API Keys, and put the key in `GROQ_API_KEY`.
+   - Set `GROQ_MODEL=qwen/qwen3.8-27b`, and check on Groq's Models page that it is still listed.
+3. `AI_MODE` is `fake` by default. To try real AI reads on your own computer, set `AI_MODE=real` in `server/.env`. Set it back to `fake` to save the free limits.
+
+### E. Put the code on GitHub
+
+1. Do section A first.
+2. Create the empty repo under Pratyush10000, add the remote, and push (you do this yourself).
+
+### F. Create the Render web service
+
+Settings:
+- Root directory: `server`
+- Region: **Virginia (US East)**. It cannot be changed later.
+- Build command: `npm ci`
+- Start command: `npm start`
+- Plan: Free
+- Health check path: `/api/health`
+
+Environment variables:
+- `NODE_ENV=production`
+- `AI_MODE=real`
+- `MONGODB_URI` = the `mongodb+srv://` string from section B, with database `snapsell`
+- `JWT_SECRET` = the output of this command, run on your computer:
+  `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
+- `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
+- `SELLER_DAILY_PHOTOS=10`
+- `APP_DAILY_PHOTOS` = (the Gemini daily limit from section D) + 75 − 10
+- `CLIENT_ORIGIN=https://placeholder.invalid` for now (section H sets the real value)
+
+Expected: the deploy succeeds, and `https://<render-address>/api/health` shows `{"ok":true}`.
+
+### G. Create the Vercel project
+
+1. Root directory: `client`. Framework: Vite.
+2. Environment variable: `VITE_API_URL=https://<render-address>`.
+3. Expected: the site loads, and opening `/listings/x` directly shows the app, not a Vercel 404.
+
+### H. Connect the two
+
+1. On Render, set `CLIENT_ORIGIN` to the exact Vercel address, for example `https://<your-site>.vercel.app`. **No trailing slash.**
+2. Redeploy.
+3. Expected: the Home page loads listings, and the browser console shows no CORS error.
+
+### I. Atlas network access for Render
+
+1. In Render, open the service → Connect → Outbound, and copy the IP ranges.
+2. In Atlas, open Network Access and add each range.
+3. Remove any "allow from anywhere" (`0.0.0.0/0`) entry.
+4. Redeploy. Expected: the Render logs show no database errors.
+5. If Render shows no outbound ranges for a free service, **stop and decide with Claude**. The only fallback is to allow all addresses, and the design rules that out.
+
+### J. Sign up first, then set OWNER_USER_ID
+
+1. Sign up on the live site **before you share the link**.
+2. In Atlas, open Browse Collections → `snapsell.users` and copy your user's `_id`. Copy it exactly: it is 24 hex characters (0-9 and a-f). A wrong value would break every photo read.
+3. On Render, set `OWNER_USER_ID` to it, and redeploy.
+
+### K. First live check
+
+1. From India, sell one real photo on the live site.
+2. Expected line in the Render log:
+   `{"event":"photo_read","result":"form","provider":"gemini","country":"IN","ipMatchesCloudflare":true}`
+3. What a failure means:
+   - `provider` is `groq` with country `IN`: look at the Gemini errors in the log. A **400** means Gemini refused the location. A **403** means the key is blocked or needs verification.
+   - `ipMatchesCloudflare` is `false`: **stop.** The `trust proxy` hop count is wrong for Render.
+
+### L. Cold-start check
+
+1. Leave the site alone for 20 minutes, then open it.
+2. Expected: "Waking up the server, about a minute…" appears, then the listings load, with no error page.
+3. This is normal. The free Render plan sleeps after 15 minutes without visitors, and waking takes about a minute.
+
+### M. "Demo is down" checklist
+
+Go through these in order:
+1. **Render:** is the service running? Open its Logs and Events.
+2. **Atlas:** is the cluster paused? Free clusters pause after 30 days without visitors. Click Resume.
+3. **Gemini:** is the model retired (the log shows "not found")? Is it a 403 (key blocked) or a 400 (location refused)? Change `GEMINI_MODEL` or the key on Render.
+4. **Groq:** is the model retired? Check Groq's deprecations page, and change `GROQ_MODEL` if so.
+5. **Cloudinary:** are there credits left? Check the dashboard usage.
+6. **Atlas network access:** does it still list Render's outbound ranges?
+
+### N. Add my current IP to Atlas
+
+Home IP addresses change. When your local server cannot reach the database:
+1. In Atlas, open Network Access.
+2. Click Add IP Address → "Add Current IP Address" → Confirm.
+3. Wait until the status says Active, then restart the local server.
+
+### O. Remove an inappropriate listing
+
+1. In Atlas, open Browse Collections → `snapsell.listings`, find the listing, and set its `deletedAt` to the current date and time.
+2. In the Cloudinary console, delete its photo.
+3. In `snapsell.photoanalyses`, set the matching record's `status` to `refused`.
+
+### P. Remember
+
+The live demo is on free plans. It sleeps after 15 minutes without visitors, and the first visit afterwards takes about a minute. That is expected.
