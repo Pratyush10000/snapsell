@@ -1,11 +1,13 @@
 import express from 'express'
 import mongoose from 'mongoose'
 import { requireAuth } from '../auth/requireAuth.js'
-import { postLimiter } from '../rateLimits.js'
+import { postLimiter, searchLimiter } from '../rateLimits.js'
 import { PhotoAnalysis } from '../photos/photoAnalysisModel.js'
 import { validatePostedFields, changedFields, EMPTY_FIELDS } from './listingRules.js'
 import { Listing } from './listingModel.js'
 import { listingWords } from '../search/listingWords.js'
+import { parseQuery } from '../search/parseQuery.js'
+import { findListingIds } from '../search/findListings.js'
 
 const PAGE_SIZE = 20
 const NOT_FOUND = { error: 'Listing not found.' }
@@ -38,9 +40,18 @@ export function listingRoutes({ config, storage, log }) {
     }
   }
 
-  router.get('/', async (req, res, next) => {
+  router.get('/', searchLimiter(), async (req, res, next) => {
     try {
       const page = pageNumber(req.query.page)
+      const q = typeof req.query.q === 'string' ? req.query.q : ''
+      if (q.trim() !== '') {
+        const understood = parseQuery(q)
+        const { ids, hasMore } = await findListingIds({ ...understood, page, pageSize: PAGE_SIZE })
+        const docs = await withRelations(Listing.find({ _id: { $in: ids } }))
+        const byId = new Map(docs.map((doc) => [String(doc._id), doc]))
+        const ordered = ids.map((id) => byId.get(String(id))).filter(Boolean)
+        return res.json({ listings: ordered.map(toPublic), page, hasMore, understood })
+      }
       const rows = await withRelations(Listing.find({ deletedAt: null }))
         .sort({ createdAt: -1 })
         .skip((page - 1) * PAGE_SIZE)
