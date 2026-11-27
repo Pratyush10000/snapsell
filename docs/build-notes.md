@@ -142,6 +142,14 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Clean-ups take turns.** Inside the server, only one cleanup runs at a time, so nobody can slip past the daily limit by tapping many photos at once. In an interview: "The limit is checked and counted inside one queue, so many taps at the same moment cannot all pass the check before the count goes up."
 - **Interview question:** "Why does the server fetch the cleaned picture before it counts the cleanup?" Cloudinary makes the picture only when it is first requested, and it can fail. Checking first means the seller is charged a daily cleanup only when a real picture exists.
 
+## Step 18: Search in plain words
+
+- **What a buyer can type.** Everyday words like "study table", "cheap" or "cheapest", a price limit like "under 3000" or "chair up to 2k", other names for a thing, and plurals ("chairs" finds "chair"). The page puts the search in the address (`/?q=...`), so Back works and a search can be shared.
+- **Each listing keeps a list of its own words,** taken from its title, category, description and condition. MongoDB indexes that list, like the index at the back of a book, so it can find listings by word without reading every one.
+- **The AI's extra words are free.** They come from the photo read that already happens (for example "almirah" for a wardrobe), so there is no AI call during a search. If the seller changes the category, those extra words are dropped, because they may no longer fit.
+- **How results are ordered.** A listing needs at least one of your words. Listings with more of your words come first, then the ones that have your words in the title or category, then the cheapest (if you typed "cheap") or the newest. The page shows a short line saying what was understood, and "Show all listings" clears the search.
+- **Interview question:** "Why not MongoDB's built-in text search?" It matches any one word and cannot count how many matched, so "cheap study table" would put a cheap table lamp first. Our own word lists rank by how many of your words each listing has.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.

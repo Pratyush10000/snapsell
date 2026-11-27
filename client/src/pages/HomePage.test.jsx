@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import HomePage from './HomePage.jsx'
 import { api } from '../api.js'
@@ -52,4 +52,71 @@ it('lets you try again after Load more fails', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
   expect(await screen.findByText('Item 2')).toBeTruthy()
   expect(api.get).toHaveBeenLastCalledWith('/api/listings?page=2')
+})
+
+const reply = (listings, extra = {}) => ({ ok: true, status: 200, data: { listings, page: 1, hasMore: false, ...extra } })
+const understood = (words, maxPrice = null, cheapestFirst = false) => ({ understood: { words, maxPrice, cheapestFirst } })
+const at = (path) => render(<MemoryRouter initialEntries={[path]}><HomePage /></MemoryRouter>)
+const searchFor = (text) => {
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value: text } })
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+}
+
+it('searches when the form is sent and shows what was understood', async () => {
+  api.get.mockResolvedValueOnce(reply([item(1)]))
+  api.get.mockResolvedValueOnce(reply([{ ...item(2), title: 'Wooden study table' }], understood(['study', 'table'], 3000, true)))
+  at('/'); await screen.findByText('Item 1')
+  expect(screen.getByLabelText('Search').placeholder).toBe('Try: cheap study table, chair under 1000')
+  searchFor('cheap study table under 3000')
+  expect(await screen.findByText('Wooden study table')).toBeTruthy()
+  expect(api.get).toHaveBeenLastCalledWith('/api/listings?q=cheap%20study%20table%20under%203000&page=1')
+  expect(screen.getByText('Results for "study table" · up to ₹3,000 · cheapest first')).toBeTruthy()
+  expect(screen.queryByText('Item 1')).toBeNull()
+})
+it('loads more results for the same search and shows the search in the box', async () => {
+  api.get.mockResolvedValueOnce(reply(Array.from({ length: 20 }, (_, i) => item(i)), { hasMore: true, ...understood(['chair']) }))
+  api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { listings: [item(20)], page: 2, hasMore: false, ...understood(['chair']) } })
+  at('/?q=chair')
+  expect(screen.getByLabelText('Search').value).toBe('chair')
+  fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
+  expect(await screen.findByText('Item 20')).toBeTruthy()
+  expect(api.get.mock.calls.map((call) => call[0])).toEqual(['/api/listings?q=chair&page=1', '/api/listings?q=chair&page=2'])
+})
+it('says when nothing matches and can show all listings again', async () => {
+  api.get.mockResolvedValueOnce(reply([], understood(['xylophone'])))
+  api.get.mockResolvedValueOnce(reply([item(1)]))
+  at('/?q=xylophone')
+  expect(await screen.findByText('No listings match "xylophone".')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Show all listings' }))
+  expect(await screen.findByText('Item 1')).toBeTruthy()
+  expect(api.get).toHaveBeenLastCalledWith('/api/listings?page=1'); expect(screen.getByLabelText('Search').value).toBe('')
+})
+it('shows all listings for a blank search', async () => {
+  api.get.mockResolvedValueOnce(reply([item(1)], understood(['chair']))); api.get.mockResolvedValueOnce(reply([item(2)]))
+  at('/?q=chair'); await screen.findByText('Item 1')
+  searchFor('   ')
+  expect(await screen.findByText('Item 2')).toBeTruthy(); expect(api.get).toHaveBeenLastCalledWith('/api/listings?page=1')
+})
+it('says "All listings" when only a price was understood', async () => {
+  api.get.mockResolvedValueOnce(reply([item(1)], understood([], 500)))
+  at('/?q=under%20500')
+  expect(await screen.findByText('All listings · up to ₹500')).toBeTruthy()
+})
+it('sends odd characters safely', async () => {
+  api.get.mockResolvedValueOnce(reply([item(1)])); api.get.mockResolvedValueOnce(reply([], understood(['table', 'chair', '2'])))
+  at('/'); await screen.findByText('Item 1')
+  searchFor('table & chair #2')
+  await waitFor(() => expect(api.get).toHaveBeenLastCalledWith('/api/listings?q=table%20%26%20chair%20%232&page=1'))
+})
+it('shows only the newest search when an older reply arrives late', async () => {
+  api.get.mockResolvedValueOnce(reply([item(1)]))
+  let finishOld; api.get.mockReturnValueOnce(new Promise((resolve) => { finishOld = resolve }))
+  api.get.mockResolvedValueOnce(reply([{ ...item(3), title: 'Office chair' }], understood(['chair'])))
+  at('/'); await screen.findByText('Item 1')
+  searchFor('table'); searchFor('chair')
+  expect(await screen.findByText('Office chair')).toBeTruthy()
+  finishOld(reply([{ ...item(2), title: 'Study table' }], understood(['table'])))
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(screen.queryByText('Study table')).toBeNull(); expect(screen.getByText('Office chair')).toBeTruthy()
+  expect(screen.getByText('Results for "chair"')).toBeTruthy()
 })
