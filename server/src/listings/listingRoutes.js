@@ -35,6 +35,7 @@ export function listingRoutes({ config, storage, log }) {
       condition: listing.condition,
       price: listing.price,
       sellerName: listing.seller?.name,
+      sellerId: String(listing.seller?._id ?? listing.seller),
       photo: photo ? (listing.cleanBackground ? storage.cleanUrls(photo) : storage.urls(photo)) : null,
       createdAt: listing.createdAt,
     }

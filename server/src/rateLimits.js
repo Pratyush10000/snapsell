@@ -15,4 +15,5 @@ function makeLimiter(minutes, max) {
 export const authLimiter = () => makeLimiter(15, 20)
 export const photoLimiter = () => makeLimiter(10, 20)
 export const postLimiter = () => makeLimiter(10, 20)
+export const chatStartLimiter = () => makeLimiter(10, 20)
 export const searchLimiter = () => makeLimiter(1, 120)

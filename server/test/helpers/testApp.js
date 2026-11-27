@@ -41,6 +41,12 @@ export function makeTestApp({ geminiResults = [], groqResults = [], countries = 
   }
   const cleanChecker = createFakeCleanChecker({ results: cleanResults })
   const aiRouter = createAiRouter({ gemini, groq, now: clock.now, log })
+  const hub = {
+    sent: [],
+    sendToUser(userId, event, data) {
+      hub.sent.push({ userId: String(userId), event, data })
+    },
+  }
   const app = createApp({
     config: testConfig(config),
     storage,
@@ -48,9 +54,10 @@ export function makeTestApp({ geminiResults = [], groqResults = [], countries = 
     countryOf,
     now: clock.now,
     checkCleanedPhoto: cleanChecker,
+    chatHub: hub,
     log,
   })
-  return { app, storage, gemini, groq, clock, logs, cleanChecker }
+  return { app, storage, gemini, groq, clock, logs, cleanChecker, hub }
 }
 
 export async function signUpSeller(app, email = 'seller@example.com') {
