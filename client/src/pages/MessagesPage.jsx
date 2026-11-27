@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { useChat } from '../chat/ChatContext.jsx'
@@ -7,10 +7,12 @@ export default function MessagesPage() {
   const { subscribe } = useChat()
   const [conversations, setConversations] = useState(null)
   const [error, setError] = useState('')
+  const latest = useRef(0)
 
   const load = useCallback(async (isAlive) => {
+    const mine = ++latest.current
     const result = await api.get('/api/conversations')
-    if (!isAlive()) return
+    if (!isAlive() || mine !== latest.current) return
     if (result.ok) {
       setConversations(result.data.conversations)
       setError('')
