@@ -1,12 +1,26 @@
 import express from 'express'
 import mongoose from 'mongoose'
 import { requireAuth } from '../auth/requireAuth.js'
-import { chatStartLimiter } from '../rateLimits.js'
+import { chatStartLimiter, chatMessageLimiter } from '../rateLimits.js'
 import { Listing } from '../listings/listingModel.js'
-import { Conversation } from './chatModels.js'
+import { Conversation, Message } from './chatModels.js'
 
 const LISTING_NOT_FOUND = { error: 'Listing not found.' }
 const CONVERSATION_NOT_FOUND = { error: 'Conversation not found.' }
+const BAD_TEXT = { error: 'Please write a message (up to 1000 characters).' }
+const PAGE_SIZE = 30
+const LIST_SIZE = 50
+
+export async function unreadTotal(userId) {
+  const me = new mongoose.Types.ObjectId(userId)
+  const [buyerSide, sellerSide] = await Promise.all([
+    Conversation.aggregate([{ $match: { buyer: me } }, { $group: { _id: null, total: { $sum: '$buyerUnread' } } }]),
+    Conversation.aggregate([{ $match: { seller: me } }, { $group: { _id: null, total: { $sum: '$sellerUnread' } } }]),
+  ])
+  return (buyerSide[0]?.total ?? 0) + (sellerSide[0]?.total ?? 0)
+}
+
+const shapeMessage = (m, me) => ({ id: m.id, text: m.text, mine: String(m.sender) === me, createdAt: m.createdAt.toISOString() })
 
 export async function findMine(id, me) {
   if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) return null
@@ -34,6 +48,99 @@ export function chatRoutes({ config, hub, log, now }) {
         conversation = await Conversation.findOne(key)
       }
       res.json({ id: conversation.id })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.get('/unread', loggedIn, async (req, res, next) => {
+    try {
+      res.json({ count: await unreadTotal(req.userId) })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.get('/', loggedIn, async (req, res, next) => {
+    try {
+      const me = req.userId
+      const found = await Conversation.find({ $or: [{ buyer: me }, { seller: me }], lastMessageAt: { $ne: null } })
+        .sort({ lastMessageAt: -1, _id: -1 })
+        .limit(LIST_SIZE)
+        .populate('listing', 'title')
+        .populate('buyer', 'name')
+        .populate('seller', 'name')
+      res.json({
+        conversations: found.map((c) => {
+          const isBuyer = String(c.buyer._id) === me
+          return {
+            id: c.id,
+            listing: { id: c.listing.id, title: c.listing.title },
+            otherName: isBuyer ? c.seller.name : c.buyer.name,
+            lastMessageText: c.lastMessageText,
+            lastMessageAt: c.lastMessageAt.toISOString(),
+            unread: isBuyer ? c.buyerUnread : c.sellerUnread,
+          }
+        }),
+      })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.get('/:id/messages', loggedIn, async (req, res, next) => {
+    try {
+      const found = await findMine(req.params.id, req.userId)
+      if (!found) return res.status(404).json(CONVERSATION_NOT_FOUND)
+      const query = { conversation: found._id }
+      const before = req.query.before
+      if (typeof before === 'string' && mongoose.isValidObjectId(before)) query._id = { $lt: before }
+      const rows = await Message.find(query).sort({ _id: -1 }).limit(PAGE_SIZE + 1)
+      const hasMore = rows.length > PAGE_SIZE
+      const messages = rows.slice(0, PAGE_SIZE).reverse().map((m) => shapeMessage(m, req.userId))
+      res.json({ messages, hasMore })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/:id/messages', loggedIn, chatMessageLimiter(), async (req, res, next) => {
+    try {
+      const me = req.userId
+      const found = await findMine(req.params.id, me)
+      if (!found) return res.status(404).json(CONVERSATION_NOT_FOUND)
+      const raw = req.body?.text
+      const text = typeof raw === 'string' ? raw.trim() : ''
+      if (text.length < 1 || text.length > 1000) return res.status(400).json(BAD_TEXT)
+      const at = new Date(now())
+      const saved = await Message.create({ conversation: found._id, sender: me, text, createdAt: at })
+      const isBuyer = String(found.buyer) === me
+      const other = String(isBuyer ? found.seller : found.buyer)
+      await Conversation.updateOne(
+        { _id: found._id },
+        { $set: { lastMessageAt: at, lastMessageText: text.slice(0, 100) }, $inc: { [isBuyer ? 'sellerUnread' : 'buyerUnread']: 1 } },
+      )
+      log('{"event":"chat_message"}')
+      const message = shapeMessage(saved, me)
+      hub.sendToUser(me, 'message:new', { conversationId: found.id, message })
+      hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false } })
+      hub.sendToUser(other, 'unread', { count: await unreadTotal(other) })
+      res.status(201).json({ message })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/:id/read', loggedIn, async (req, res, next) => {
+    try {
+      const me = req.userId
+      const found = await findMine(req.params.id, me)
+      if (!found) return res.status(404).json(CONVERSATION_NOT_FOUND)
+      const side = String(found.buyer) === me ? 'buyerUnread' : 'sellerUnread'
+      await Conversation.updateOne({ _id: found._id }, { $set: { [side]: 0 } })
+      const count = await unreadTotal(me)
+      hub.sendToUser(me, 'unread', { count })
+      res.json({ count })
     } catch (err) {
       next(err)
     }

@@ -81,3 +81,88 @@ describe('starting a chat', () => {
     expect(await start(t.app, buyer.token, listing.id)).toMatchObject({ status: 429, body: { error: 'Too many tries. Please wait a few minutes.' } })
   })
 })
+
+const send = (app, token, id, text) => request(app).post(`/api/conversations/${id}/messages`).set(auth(token)).send({ text })
+const list = (app, token) => request(app).get('/api/conversations').set(auth(token))
+const unread = (app, token) => request(app).get('/api/conversations/unread').set(auth(token))
+const read = (app, token, id) => request(app).post(`/api/conversations/${id}/read`).set(auth(token)).send({})
+const page = (app, token, id, before) => request(app).get(`/api/conversations/${id}/messages`).query(before ? { before } : {}).set(auth(token))
+async function chat(t) {
+  const who = await people(t.app); const listing = await addListing(who.seller.userId)
+  const { body: { id } } = await start(t.app, who.buyer.token, listing.id)
+  return { ...who, listing, id }
+}
+
+describe('messages', () => {
+  it('sends a message, saves it, and tells both people', async () => {
+    const t = makeTestApp(); const { seller, buyer, id } = await chat(t)
+    const res = await send(t.app, buyer.token, id, '  Is it still available?  ')
+    expect(res.status).toBe(201)
+    expect(res.body).toEqual({ message: { id: expect.any(String), text: 'Is it still available?', mine: true, createdAt: new Date(t.clock.now()).toISOString() } })
+    const c = await Conversation.findById(id).lean()
+    expect(c).toMatchObject({ lastMessageText: 'Is it still available?', sellerUnread: 1, buyerUnread: 0, lastMessageAt: new Date(t.clock.now()) })
+    expect(t.hub.sent).toEqual([
+      { userId: buyer.userId, event: 'message:new', data: { conversationId: id, message: res.body.message } },
+      { userId: seller.userId, event: 'message:new', data: { conversationId: id, message: { ...res.body.message, mine: false } } },
+      { userId: seller.userId, event: 'unread', data: { count: 1 } },
+    ])
+    expect(t.logs).toContain('{"event":"chat_message"}'); expect(t.logs.join('\n')).not.toContain('still available')
+  })
+  it('checks the message text', async () => {
+    const t = makeTestApp(); const { buyer, id } = await chat(t)
+    for (const text of ['', '   ', 'x'.repeat(1001), 42, undefined]) {
+      expect(await send(t.app, buyer.token, id, text)).toMatchObject({ status: 400, body: { error: 'Please write a message (up to 1000 characters).' } })
+    }
+    expect((await send(t.app, buyer.token, id, 'x'.repeat(1000))).status).toBe(201)
+    expect(await Message.countDocuments()).toBe(1)
+    expect((await Conversation.findById(id).lean()).lastMessageText).toBe('x'.repeat(100))
+  })
+  it('lists my conversations, newest first, only those with messages, from my side', async () => {
+    const t = makeTestApp(); const { seller, buyer, stranger } = await people(t.app)
+    const [l1, l2, l3] = [await addListing(seller.userId), await addListing(seller.userId), await addListing(seller.userId)]
+    const c1 = (await start(t.app, buyer.token, l1.id)).body.id; const c2 = (await start(t.app, buyer.token, l2.id)).body.id
+    await start(t.app, buyer.token, l3.id)
+    await send(t.app, buyer.token, c1, 'First'); t.clock.advance(1000); await send(t.app, seller.token, c2, 'Hello from the seller')
+    const mine = (await list(t.app, buyer.token)).body.conversations
+    expect(mine.map((c) => c.id)).toEqual([c2, c1])
+    expect(mine[0]).toEqual({ id: c2, listing: { id: l2.id, title: ANSWER.title }, otherName: 'Sam', lastMessageText: 'Hello from the seller', lastMessageAt: new Date(t.clock.now()).toISOString(), unread: 1 })
+    expect(mine[1].unread).toBe(0)
+    expect((await list(t.app, seller.token)).body.conversations.map((c) => [c.id, c.otherName, c.unread])).toEqual([[c2, 'Ravi', 0], [c1, 'Ravi', 1]])
+    expect((await list(t.app, stranger.token)).body).toEqual({ conversations: [] })
+  })
+  it('counts unread messages and clears them when read', async () => {
+    const t = makeTestApp(); const { seller, buyer } = await people(t.app)
+    const c1 = (await start(t.app, buyer.token, (await addListing(seller.userId)).id)).body.id
+    const c2 = (await start(t.app, buyer.token, (await addListing(seller.userId)).id)).body.id
+    await send(t.app, buyer.token, c1, 'One'); await send(t.app, buyer.token, c1, 'Two'); await send(t.app, buyer.token, c2, 'Three')
+    expect((await unread(t.app, seller.token)).body).toEqual({ count: 3 })
+    t.hub.sent.length = 0
+    expect((await read(t.app, seller.token, c1)).body).toEqual({ count: 1 })
+    expect(t.hub.sent).toEqual([{ userId: seller.userId, event: 'unread', data: { count: 1 } }])
+    expect((await unread(t.app, seller.token)).body).toEqual({ count: 1 }); expect((await unread(t.app, buyer.token)).body).toEqual({ count: 0 })
+  })
+  it('pages through messages, oldest first within a page', async () => {
+    const t = makeTestApp(); const { seller, buyer, id } = await chat(t)
+    for (let i = 1; i <= 35; i++) await Message.create({ conversation: id, sender: buyer.userId, text: `m${i}` })
+    const p1 = (await page(t.app, seller.token, id)).body
+    expect(p1.messages.map((m) => m.text)).toEqual(Array.from({ length: 30 }, (_, i) => `m${i + 6}`)); expect(p1.hasMore).toBe(true)
+    expect(p1.messages.every((m) => m.mine === false)).toBe(true)
+    const p2 = (await page(t.app, seller.token, id, p1.messages[0].id)).body
+    expect(p2.messages.map((m) => m.text)).toEqual(['m1', 'm2', 'm3', 'm4', 'm5']); expect(p2.hasMore).toBe(false)
+    expect((await page(t.app, buyer.token, id)).body.messages[0].mine).toBe(true)
+  })
+  it('keeps conversations private', async () => {
+    const t = makeTestApp(); const { stranger, id } = await chat(t)
+    const notFound = { status: 404, body: { error: 'Conversation not found.' } }
+    expect(await page(t.app, stranger.token, id)).toMatchObject(notFound)
+    expect(await send(t.app, stranger.token, id, 'hi')).toMatchObject(notFound)
+    expect(await read(t.app, stranger.token, id)).toMatchObject(notFound)
+    expect(await send(t.app, stranger.token, 'not-an-id', 'hi')).toMatchObject(notFound)
+    expect(await Message.countDocuments()).toBe(0)
+  })
+  it('limits sending to 30 messages a minute', async () => {
+    const t = makeTestApp(); const { buyer, id } = await chat(t)
+    for (let i = 0; i < 30; i++) expect((await send(t.app, buyer.token, id, `m${i}`)).status).toBe(201)
+    expect(await send(t.app, buyer.token, id, 'one more')).toMatchObject({ status: 429, body: { error: 'Too many tries. Please wait a few minutes.' } })
+  })
+})
