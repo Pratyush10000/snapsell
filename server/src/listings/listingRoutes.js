@@ -1,0 +1,136 @@
+import express from 'express'
+import mongoose from 'mongoose'
+import { requireAuth } from '../auth/requireAuth.js'
+import { postLimiter } from '../rateLimits.js'
+import { PhotoAnalysis } from '../photos/photoAnalysisModel.js'
+import { validatePostedFields, changedFields, EMPTY_FIELDS } from './listingRules.js'
+import { Listing } from './listingModel.js'
+
+const PAGE_SIZE = 20
+const NOT_FOUND = { error: 'Listing not found.' }
+
+function pageNumber(value) {
+  const page = Number(value)
+  return Number.isInteger(page) && page >= 1 ? page : 1
+}
+
+export function listingRoutes({ config, storage, log }) {
+  const router = express.Router()
+  const loggedIn = requireAuth(config.jwtSecret)
+
+  function withRelations(query) {
+    return query.populate('seller', 'name').populate('analysis', 'photo')
+  }
+
+  function toPublic(listing) {
+    const photo = listing.analysis?.photo
+    return {
+      id: listing.id,
+      title: listing.title,
+      description: listing.description,
+      category: listing.category,
+      condition: listing.condition,
+      price: listing.price,
+      sellerName: listing.seller?.name,
+      photo: photo ? storage.urls(photo) : null,
+      createdAt: listing.createdAt,
+    }
+  }
+
+  router.get('/', async (req, res, next) => {
+    try {
+      const page = pageNumber(req.query.page)
+      const rows = await withRelations(Listing.find({ deletedAt: null }))
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE + 1)
+      res.json({ listings: rows.slice(0, PAGE_SIZE).map(toPublic), page, hasMore: rows.length > PAGE_SIZE })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.get('/mine', loggedIn, async (req, res, next) => {
+    try {
+      const rows = await withRelations(Listing.find({ seller: req.userId, deletedAt: null })).sort({ createdAt: -1 })
+      res.json({ listings: rows.map(toPublic) })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.get('/:id', async (req, res, next) => {
+    try {
+      if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json(NOT_FOUND)
+      const listing = await withRelations(Listing.findOne({ _id: req.params.id, deletedAt: null }))
+      if (!listing) return res.status(404).json(NOT_FOUND)
+      res.json(toPublic(listing))
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/', loggedIn, postLimiter(), async (req, res, next) => {
+    try {
+      const { analysisId } = req.body ?? {}
+      const record = mongoose.isValidObjectId(analysisId)
+        ? await PhotoAnalysis.findOne({ _id: analysisId, seller: req.userId })
+        : null
+      if (!record) return res.status(404).json({ error: 'Photo not found. Please upload it again.' })
+      if (!['done', 'failed'].includes(record.status) || !record.photo) {
+        return res.status(409).json({ error: 'Please upload the photo again.' })
+      }
+
+      const checked = validatePostedFields(req.body)
+      if (!checked.ok) return res.status(400).json({ error: 'Please fix the highlighted fields.', fields: checked.errors })
+
+      const aiAnswer = record.answer ?? EMPTY_FIELDS
+      const listing = await Listing.create({
+        ...checked.fields,
+        seller: req.userId,
+        analysis: record._id,
+        aiSuggestion: {
+          answer: record.answer,
+          provider: record.provider,
+          blankFields: record.blankFields,
+          changedFields: changedFields(aiAnswer, record.blankFields, checked.fields),
+        },
+      })
+      await listing.populate([{ path: 'seller', select: 'name' }, { path: 'analysis', select: 'photo' }])
+      res.status(201).json(toPublic(listing))
+    } catch (err) {
+      if (err.code === 11000) return res.status(409).json({ error: 'This photo is already in a listing.' })
+      next(err)
+    }
+  })
+
+  router.delete('/:id', loggedIn, async (req, res, next) => {
+    try {
+      if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json(NOT_FOUND)
+      const listing = await Listing.findOne({ _id: req.params.id, deletedAt: null })
+      if (!listing) return res.status(404).json(NOT_FOUND)
+      if (String(listing.seller) !== req.userId) {
+        return res.status(403).json({ error: 'You can only delete your own listings.' })
+      }
+
+      listing.deletedAt = new Date()
+      await listing.save()
+
+      const record = await PhotoAnalysis.findById(listing.analysis)
+      if (record?.photo) {
+        try {
+          await storage.remove(record.photo.publicId)
+          record.photo = null
+          await record.save()
+        } catch {
+          log(JSON.stringify({ event: 'listing_photo_remove_failed' }))
+        }
+      }
+      res.status(204).end()
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  return router
+}

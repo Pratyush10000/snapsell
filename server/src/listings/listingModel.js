@@ -1,0 +1,34 @@
+import mongoose from 'mongoose'
+
+const aiSuggestionSchema = new mongoose.Schema(
+  {
+    answer: { type: Object, default: null },
+    provider: { type: String, default: null },
+    blankFields: { type: [String], default: [] },
+    changedFields: { type: [String], default: [] },
+  },
+  { _id: false },
+)
+
+const listingSchema = new mongoose.Schema(
+  {
+    title: { type: String, required: true },
+    description: { type: String, required: true },
+    category: { type: String, required: true },
+    condition: { type: String, required: true },
+    price: { type: Number, required: true },
+    seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    analysis: { type: mongoose.Schema.Types.ObjectId, ref: 'PhotoAnalysis', required: true },
+    aiSuggestion: { type: aiSuggestionSchema, required: true },
+    deletedAt: { type: Date, default: null },
+  },
+  { timestamps: true },
+)
+
+listingSchema.index({ deletedAt: 1, createdAt: -1 })
+listingSchema.index(
+  { analysis: 1 },
+  { unique: true, partialFilterExpression: { deletedAt: { $type: 'null' } } },
+)
+
+export const Listing = mongoose.model('Listing', listingSchema)

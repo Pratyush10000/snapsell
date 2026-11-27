@@ -3,6 +3,7 @@ import cors from 'cors'
 import { authLimiter } from './rateLimits.js'
 import { authRoutes } from './auth/authRoutes.js'
 import { photoRoutes } from './photos/photoRoutes.js'
+import { listingRoutes } from './listings/listingRoutes.js'
 import { CATEGORIES, CONDITIONS } from './listings/listingRules.js'
 
 export function createApp({ config, storage, aiRouter, countryOf, now = Date.now, log = (line) => console.log(line) }) {
@@ -22,6 +23,8 @@ export function createApp({ config, storage, aiRouter, countryOf, now = Date.now
   })
 
   app.use('/api/photos', photoRoutes({ config, storage, aiRouter, countryOf, now, log }))
+
+  app.use('/api/listings', listingRoutes({ config, storage, log }))
 
   // Later tasks mount their routes here, above the two final handlers.
 

@@ -86,3 +86,11 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **When things fail, the seller is never stuck.** If both AIs fail, the seller gets an empty form and a message to fill it in by hand, and the next try asks the AI again. If the upload fails, they get a "please try again" error. If the AI's safety check blocks the photo, we delete it from Cloudinary and refuse it.
 - **The photo is uploaded before the AI is asked.** The upload is what we can retry cheaply, while an AI call uses up the small free quota. If saving fails, we stop before spending any AI call, and a retry never reads the same photo twice.
 - **Interview question:** "What if a user double-clicks or two requests arrive together?" We write a `reading` record first, and a unique database index lets only one request win; the other gets a "still being read" reply, so the free AI quota is used once.
+
+## Step 11: Listings API
+
+- **The browser sends only the photo record's ID and the five fields.** It is not trusted with the photo or with the AI's answer. The server looks up the record, checks it belongs to the logged-in seller, and takes the photo and the AI's answer from its own database. So nobody can post a listing with someone else's photo or a made-up "AI answer".
+- **One live listing per photo, enforced by the database.** A unique index (a rule the database itself checks) on the photo record, which only applies to listings that are not deleted. If two posts for the same photo arrive together, the database refuses the second and the seller sees "This photo is already in a listing."
+- **Delete hides the listing instead of erasing it, and removes the photo.** We keep the row (with a `deletedAt` date) so our measurements of how often sellers keep the AI's answers stay correct. We delete the photo from Cloudinary for privacy. If that removal fails, we write one log line and still tell the seller it worked.
+- **Browsing is paged, 20 listings at a time, newest first, and shows only the seller's name.** We fetch 21 rows so we know if there is another page, and never send email or password data.
+- **Interview question:** "How do you stop the same photo being listed twice?" A partial unique index on the photo record in MongoDB lets only one non-deleted listing exist per photo, so even two requests at the same moment cannot both succeed.
