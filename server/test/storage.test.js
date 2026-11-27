@@ -38,3 +38,17 @@ it('the fake records uploads and removals and builds fake addresses', async () =
     thumbUrl: 'https://fake.cloudinary.test/t_snapsell_thumb/v1/fake/1',
     fullUrl: 'https://fake.cloudinary.test/t_snapsell_full/v1/fake/1' })
 })
+it('builds signed cleaned addresses that chain removal, then the white size', () => {
+  const p = { publicId: 'snapsell/abc', version: 17 }
+  const a = createCloudinaryStorage({ cloudName: 'demo', apiKey: 'k', apiSecret: 's1', folder: 'f', uploader })
+  const b = createCloudinaryStorage({ cloudName: 'demo', apiKey: 'k', apiSecret: 's2', folder: 'f', uploader })
+  const { thumbUrl, fullUrl } = a.cleanUrls(p)
+  expect(thumbUrl).toMatch(/^https:\/\/res\.cloudinary\.com\/demo\/image\/upload\/s--[A-Za-z0-9_-]{8}--\/t_snapsell_nobg\/t_snapsell_thumb_white\/v17\/snapsell\/abc$/)
+  expect(fullUrl).toMatch(/\/s--[A-Za-z0-9_-]{8}--\/t_snapsell_nobg\/t_snapsell_full_white\/v17\/snapsell\/abc$/)
+  expect(b.cleanUrls(p).thumbUrl).not.toBe(thumbUrl)
+})
+it('the fake builds recognisable cleaned addresses', () => {
+  expect(createFakeStorage().cleanUrls({ publicId: 'fake/1', version: 1 })).toEqual({
+    thumbUrl: 'https://fake.cloudinary.test/s--fake--/t_snapsell_nobg/t_snapsell_thumb_white/v1/fake/1',
+    fullUrl: 'https://fake.cloudinary.test/s--fake--/t_snapsell_nobg/t_snapsell_full_white/v1/fake/1' })
+})

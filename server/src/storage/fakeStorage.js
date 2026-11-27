@@ -27,9 +27,17 @@ export function createFakeStorage() {
     }
   }
 
+  function cleanUrls({ publicId, version }) {
+    const base = 'https://fake.cloudinary.test/s--fake--/t_snapsell_nobg'
+    return {
+      thumbUrl: `${base}/t_snapsell_thumb_white/v${version}/${publicId}`,
+      fullUrl: `${base}/t_snapsell_full_white/v${version}/${publicId}`,
+    }
+  }
+
   function failNextUpload() {
     failNext = true
   }
 
-  return { uploads, removed, upload, remove, urls, failNextUpload }
+  return { uploads, removed, upload, remove, urls, cleanUrls, failNextUpload }
 }

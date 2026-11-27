@@ -24,5 +24,20 @@ export function createCloudinaryStorage({ cloudName, apiKey, apiSecret, folder, 
     }
   }
 
-  return { upload, remove, urls }
+  function cleanUrls({ publicId, version }) {
+    function signed(sizeName) {
+      return cloudinary.url(publicId, {
+        cloud_name: cloudName,
+        api_secret: apiSecret,
+        secure: true,
+        sign_url: true,
+        version,
+        analytics: false,
+        transformation: [{ transformation: 'snapsell_nobg' }, { transformation: sizeName }],
+      })
+    }
+    return { thumbUrl: signed('snapsell_thumb_white'), fullUrl: signed('snapsell_full_white') }
+  }
+
+  return { upload, remove, urls, cleanUrls }
 }
