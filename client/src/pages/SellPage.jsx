@@ -1,0 +1,137 @@
+import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router'
+import { api, errorMessage } from '../api.js'
+import { fingerprintFile } from '../photo/fingerprint.js'
+import { shrinkToJpeg, UnreadablePhotoError } from '../photo/shrink.js'
+
+export default function SellPage() {
+  const [lists, setLists] = useState({ categories: [], conditions: [] })
+  const [reading, setReading] = useState(false)
+  const [readError, setReadError] = useState('')
+  const [analysisId, setAnalysisId] = useState(null)
+  const [notice, setNotice] = useState('')
+  const [form, setForm] = useState({ title: '', description: '', category: '', condition: '', price: '' })
+  const [posting, setPosting] = useState(false)
+  const [postError, setPostError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const navigate = useNavigate()
+  const mounted = useRef(true)
+
+  useEffect(() => {
+    mounted.current = true
+    api.get('/api/lists').then((result) => {
+      if (mounted.current && result.ok) setLists(result.data)
+    })
+    return () => { mounted.current = false }
+  }, [])
+
+  function change(name, value) {
+    setForm((old) => ({ ...old, [name]: value }))
+  }
+
+  async function handleFile(event) {
+    const file = event.target.files[0]
+    if (!file) return
+    setReading(true)
+    setReadError('')
+    setNotice('')
+    setAnalysisId(null)
+    setPostError('')
+    setFieldErrors({})
+    try {
+      const fingerprint = await fingerprintFile(file)
+      const photo = await shrinkToJpeg(file)
+      const formData = new FormData()
+      formData.append('fingerprint', fingerprint)
+      formData.append('photo', photo, 'photo.jpg')
+      const result = await api.postForm('/api/photos/read', formData)
+      if (!mounted.current) return
+      if (result.ok) {
+        const { fields } = result.data
+        setForm({
+          title: fields.title,
+          description: fields.description,
+          category: fields.category,
+          condition: fields.condition,
+          price: fields.price === null ? '' : String(fields.price),
+        })
+        setNotice(result.data.message || '')
+        setAnalysisId(result.data.analysisId)
+      } else {
+        setReadError(errorMessage(result))
+      }
+    } catch (error) {
+      if (!mounted.current) return
+      if (error instanceof UnreadablePhotoError) {
+        setReadError("Your browser can't open this photo. Please choose a JPEG or PNG photo.")
+      } else {
+        setReadError('Something went wrong. Please try again.')
+      }
+    }
+    setReading(false)
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setPosting(true)
+    setPostError('')
+    setFieldErrors({})
+    const result = await api.post('/api/listings', {
+      analysisId,
+      title: form.title,
+      description: form.description,
+      category: form.category,
+      condition: form.condition,
+      price: form.price === '' ? null : Number(form.price),
+    })
+    if (!mounted.current) return
+    if (result.ok) {
+      navigate('/listings/' + result.data.id)
+      return
+    }
+    if (result.status === 400 && result.data?.fields) setFieldErrors(result.data.fields)
+    setPostError(errorMessage(result))
+    setPosting(false)
+  }
+
+  const fieldError = (name) => fieldErrors[name] && <p role="alert">{fieldErrors[name]}</p>
+
+  return (
+    <section>
+      <h1>Sell something</h1>
+      <p>Photos are read by Google's or Groq's AI. Don't upload photos of people or documents.</p>
+      <label htmlFor="photo">Photo</label>
+      <input id="photo" type="file" accept="image/*" disabled={reading} onChange={handleFile} />
+      {reading && <p>Reading your photo…</p>}
+      {readError && <p role="alert">{readError}</p>}
+      {analysisId && (
+        <form onSubmit={handleSubmit}>
+          {notice && <p>{notice}</p>}
+          <label htmlFor="title">Title</label>
+          <input id="title" value={form.title} onChange={(e) => change('title', e.target.value)} />
+          {fieldError('title')}
+          <label htmlFor="description">Description</label>
+          <textarea id="description" value={form.description} onChange={(e) => change('description', e.target.value)} />
+          {fieldError('description')}
+          <label htmlFor="category">Category</label>
+          <select id="category" value={form.category} onChange={(e) => change('category', e.target.value)}>
+            <option value="">Choose…</option>
+            {lists.categories.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          {fieldError('category')}
+          <label htmlFor="condition">Condition</label>
+          <select id="condition" value={form.condition} onChange={(e) => change('condition', e.target.value)}>
+            <option value="">Choose…</option>
+            {lists.conditions.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          {fieldError('condition')}
+          <label htmlFor="price">Price ₹</label>
+          <input id="price" type="number" value={form.price} onChange={(e) => change('price', e.target.value)} />
+          {fieldError('price')}
+          {postError && <p role="alert">{postError}</p>}
+          <button type="submit" disabled={posting}>Post listing</button>
+        </form>
+      )}
+    </section>
+  )
+}
