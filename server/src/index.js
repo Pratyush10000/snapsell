@@ -9,6 +9,7 @@ import { createFakeReader } from './ai/fakeReader.js'
 import { createAiRouter } from './ai/aiRouter.js'
 import { createCloudinaryStorage } from './storage/cloudinaryStorage.js'
 import { createCountryLookup } from './geo/country.js'
+import { createChatHub } from './chat/chatHub.js'
 
 const config = loadConfig(process.env)
 await connectDb(config.mongoUri)
@@ -22,8 +23,10 @@ const aiRouter = createAiRouter({ gemini, groq, now: Date.now, log })
 const storage = createCloudinaryStorage(config.cloudinary)
 const countryOf = createCountryLookup({ isProduction: config.isProduction })
 
-const app = createApp({ config, storage, aiRouter, countryOf, log })
+const chatHub = createChatHub({ jwtSecret: config.jwtSecret, clientOrigin: config.clientOrigin })
+const app = createApp({ config, storage, aiRouter, countryOf, log, chatHub })
 
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   console.log(`SnapSell server listening on port ${config.port}`)
 })
+chatHub.attach(server)
