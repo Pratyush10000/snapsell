@@ -58,3 +58,15 @@
 - **A 429 pauses Gemini for 10 minutes.** A 429 is the error number for "you asked too many times". When Gemini says it, we stop asking it for 10 minutes, so we don't waste the small free quota and the seller doesn't wait for a call that will fail. We chose a plain 10-minute timer because it is simple and needs no time zones (the daily reset happens at a different clock time for each place). Only Gemini's 429 starts the pause.
 - **The pause is remembered in memory only.** It is one variable inside the router. If the server restarts, the pause ends, and that is fine: the worst case is one more 429, which starts a new pause. The router also gets the clock as an input (`now`), so tests can move time forward without waiting 10 minutes.
 - **Interview question:** "What happens when your main AI hits its free limit?" The router sees the 429, pauses Gemini for 10 minutes and sends photos to Groq in the meantime, so sellers can keep listing things.
+
+## Step 8: Country check for Gemini
+
+- **Google's free Gemini plan does not allow users in the UK, the EU or Switzerland, or outside Google's list of available regions.** So before we send a photo to Gemini, we ask "which country is this visitor in?" (worked out from their IP address, the number that identifies their connection). Everyone else gets Groq only.
+- **We use a short allowlist, not a blocklist.** Only `IN`, `US`, `CA`, `SG`, `AE` and `AU` get Gemini. A blocklist ("everyone except the UK and EU") would let in any country we forgot about, and any visitor whose country we cannot find. An allowlist fails safe: if we are unsure, Groq is used.
+- **The lookup data ships inside the package, so it makes no outside calls.** `geoip-country` carries its own country table (it is about 13 MB in memory, which fits Render's 512 MB). It never downloads anything when it starts or runs; the update script in the package only runs if someone starts it by hand, and we never do.
+- **On your own computer, the address `127.0.0.1` (or `::1`) means "this machine", so it counts as India, but only when not in production.** Without this, local testing would always fall back to Groq.
+- **Interview question:** "How do you follow the AI provider's regional terms?" We find the visitor's country from their IP using data stored in our own server, and send photos to Gemini only for countries on a short allowlist; anyone else, or anyone unknown, goes to Groq.
+
+Footer credit (copy exactly): This product includes GeoLite2 Data created by MaxMind, available from https://www.maxmind.com/.
+
+(Found in `server/node_modules/geoip-country/EULA`, section on the Creative Commons licence: "You must provide attribution of your use to MaxMind (an example of attribution: ..."; README also says "you must create attribusion to MaxMind" under "License and EULA".)
