@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router'
 import { SessionProvider } from './SessionContext.jsx'
+import { ChatProvider } from './chat/ChatContext.jsx'
 import Layout from './components/Layout.jsx'
 import WakingBanner from './components/WakingBanner.jsx'
 import SignupPage from './pages/SignupPage.jsx'
@@ -14,20 +15,22 @@ import RequireSession from './components/RequireSession.jsx'
 export default function App() {
   return (
     <SessionProvider>
-      <BrowserRouter>
-        <Layout>
-          <WakingBanner />
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/listings/:id" element={<ListingPage />} />
-            <Route path="/mine" element={<RequireSession><MyListingsPage /></RequireSession>} />
-            <Route path="/sell" element={<RequireSession><SellPage /></RequireSession>} />
-            <Route path="/signup" element={<SignupPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </Layout>
-      </BrowserRouter>
+      <ChatProvider>
+        <BrowserRouter>
+          <Layout>
+            <WakingBanner />
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/listings/:id" element={<ListingPage />} />
+              <Route path="/mine" element={<RequireSession><MyListingsPage /></RequireSession>} />
+              <Route path="/sell" element={<RequireSession><SellPage /></RequireSession>} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Layout>
+        </BrowserRouter>
+      </ChatProvider>
     </SessionProvider>
   )
 }

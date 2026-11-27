@@ -1,8 +1,10 @@
 import { Link, useNavigate } from 'react-router'
 import { useSession } from '../SessionContext.jsx'
+import { useChat } from '../chat/ChatContext.jsx'
 
 export default function Layout({ children }) {
   const { session, signOut } = useSession()
+  const { unreadCount } = useChat()
   const navigate = useNavigate()
 
   function handleLogout() {
@@ -18,6 +20,7 @@ export default function Layout({ children }) {
         <Link to="/mine">My listings</Link>
         {session ? (
           <>
+            <Link to="/messages">{unreadCount > 0 ? `Messages (${unreadCount})` : 'Messages'}</Link>
             <span>{session.user.name}</span>
             <button type="button" onClick={handleLogout}>Log out</button>
           </>
