@@ -189,3 +189,7 @@ describe('messages', () => {
     } finally { spy.mockRestore() }
   })
 })
+it('never puts message text in a validation error', () => {
+  const err = new Message({ conversation: new mongoose.Types.ObjectId(), sender: new mongoose.Types.ObjectId(), text: 'secret '.repeat(200) }).validateSync()
+  expect(err.message).toContain('Message is too long.'); expect(err.message).not.toContain('secret')
+})

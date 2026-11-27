@@ -40,3 +40,10 @@ it('does nothing when asked to send before it is attached', () => {
   const lone = createChatHub({ jwtSecret: SECRET, clientOrigin: 'http://localhost:5173' })
   expect(() => lone.sendToUser('user-a', 'unread', { count: 1 })).not.toThrow()
 })
+it('drops a connection that sends more than 20 KB', async () => {
+  const url = await startHub()
+  const a = client(url, signToken('user-a', SECRET)); await connected(a)
+  const gone = next(a, 'disconnect')
+  a.emit('anything', 'x'.repeat(30 * 1024))
+  expect(await gone).toBeTruthy()
+})

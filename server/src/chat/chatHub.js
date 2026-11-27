@@ -5,7 +5,7 @@ export function createChatHub({ jwtSecret, clientOrigin }) {
   let io = null
 
   function attach(httpServer) {
-    io = new Server(httpServer, { cors: { origin: [clientOrigin] } })
+    io = new Server(httpServer, { cors: { origin: [clientOrigin] }, maxHttpBufferSize: 20 * 1024 })
     io.use((socket, next) => {
       const verified = verifyToken(socket.handshake.auth?.token, jwtSecret)
       if (!verified) return next(new Error('unauthorized'))
