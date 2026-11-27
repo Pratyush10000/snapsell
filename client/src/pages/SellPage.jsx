@@ -22,6 +22,7 @@ export default function SellPage() {
   const [fieldErrors, setFieldErrors] = useState({})
   const navigate = useNavigate()
   const mounted = useRef(true)
+  const currentId = useRef(null)
 
   function loadLists() {
     setListsError('')
@@ -49,6 +50,7 @@ export default function SellPage() {
     setReading(true)
     setReadError('')
     setNotice('')
+    currentId.current = null
     setAnalysisId(null)
     setPhoto(null)
     setCleanPhoto(null)
@@ -75,6 +77,7 @@ export default function SellPage() {
           price: fields.price === null ? '' : String(fields.price),
         })
         setNotice(result.data.message || '')
+        currentId.current = result.data.analysisId
         setAnalysisId(result.data.analysisId)
         setPhoto(result.data.photo)
       } else {
@@ -97,9 +100,10 @@ export default function SellPage() {
       setShowingClean(true)
       return
     }
+    const requestedId = analysisId
     setCleaning(true)
-    const result = await api.post('/api/photos/' + analysisId + '/clean', {})
-    if (!mounted.current) return
+    const result = await api.post('/api/photos/' + requestedId + '/clean', {})
+    if (!mounted.current || currentId.current !== requestedId) return
     if (result.ok) {
       setCleanPhoto(result.data.cleanPhoto)
       setShowingClean(true)
