@@ -11,6 +11,28 @@ const readPhoto = (app, token, n = 1) => request(app).post('/api/photos/read').s
 const post = (app, token, body) => request(app).post('/api/listings').set(auth(token)).send(body)
 
 describe('listings', () => {
+  it("saves the listing's words with the AI's search words, but never sends them", async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: { ...ANSWER, searchWords: ['desk', 'writing table'] } }] }); const { token } = await signUpSeller(t.app)
+    const { body: r } = await readPhoto(t.app, token)
+    const res = await post(t.app, token, { analysisId: r.analysisId, ...ANSWER })
+    expect(res.status).toBe(201); expect(res.body).not.toHaveProperty('words'); expect(res.body).not.toHaveProperty('nameWords')
+    const listing = await Listing.findOne().lean()
+    expect(listing.nameWords).toEqual(['wooden', 'study', 'table', 'furniture', 'desk', 'writing'])
+    expect(listing.words).toEqual(expect.arrayContaining(['desk', 'writing', 'solid', 'drawer', 'good']))
+  })
+  it('drops the AI search words when the seller changes the category', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: { ...ANSWER, searchWords: ['desk'] } }] }); const { token } = await signUpSeller(t.app)
+    const { body: r } = await readPhoto(t.app, token)
+    await post(t.app, token, { analysisId: r.analysisId, ...ANSWER, category: 'Other' })
+    const listing = await Listing.findOne().lean()
+    expect(listing.nameWords).toEqual(['wooden', 'study', 'table', 'other']); expect(listing.words).not.toContain('desk')
+  })
+  it("drops the AI search words when the AI's category was not valid", async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: { ...ANSWER, category: 'Tables', searchWords: ['desk'] } }] }); const { token } = await signUpSeller(t.app)
+    const { body: r } = await readPhoto(t.app, token)
+    await post(t.app, token, { analysisId: r.analysisId, ...ANSWER })
+    expect((await Listing.findOne().lean()).words).not.toContain('desk')
+  })
   it('posts a listing from a read photo and keeps the AI answer and changed fields', async () => {
     const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ANSWER }] }); const { token } = await signUpSeller(t.app)
     const { body: r } = await readPhoto(t.app, token)

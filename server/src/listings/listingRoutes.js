@@ -5,6 +5,7 @@ import { postLimiter } from '../rateLimits.js'
 import { PhotoAnalysis } from '../photos/photoAnalysisModel.js'
 import { validatePostedFields, changedFields, EMPTY_FIELDS } from './listingRules.js'
 import { Listing } from './listingModel.js'
+import { listingWords } from '../search/listingWords.js'
 
 const PAGE_SIZE = 20
 const NOT_FOUND = { error: 'Listing not found.' }
@@ -90,8 +91,11 @@ export function listingRoutes({ config, storage, log }) {
       if (!checked.ok) return res.status(400).json({ error: 'Please fix the highlighted fields.', fields: checked.errors })
 
       const aiAnswer = record.answer ?? EMPTY_FIELDS
+      const changed = changedFields(aiAnswer, record.blankFields, checked.fields)
+      const keepAiWords = !record.blankFields.includes('category') && !changed.includes('category')
       const listing = await Listing.create({
         ...checked.fields,
+        ...listingWords({ ...checked.fields, aiWords: keepAiWords ? record.searchWords ?? [] : [] }),
         seller: req.userId,
         analysis: record._id,
         cleanBackground,
@@ -99,7 +103,7 @@ export function listingRoutes({ config, storage, log }) {
           answer: record.answer,
           provider: record.provider,
           blankFields: record.blankFields,
-          changedFields: changedFields(aiAnswer, record.blankFields, checked.fields),
+          changedFields: changed,
         },
       })
       await listing.populate([{ path: 'seller', select: 'name' }, { path: 'analysis', select: 'photo' }])

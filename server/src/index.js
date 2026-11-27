@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import { loadConfig } from './config.js'
 import { connectDb } from './db.js'
 import { createApp } from './app.js'
+import { fillMissingWords } from './search/listingWords.js'
 import { createGeminiReader } from './ai/geminiReader.js'
 import { createGroqReader } from './ai/groqReader.js'
 import { createFakeReader } from './ai/fakeReader.js'
@@ -12,6 +13,7 @@ import { createCountryLookup } from './geo/country.js'
 const config = loadConfig(process.env)
 await connectDb(config.mongoUri)
 await mongoose.syncIndexes()
+await fillMissingWords()
 
 const log = (line) => console.log(line)
 const gemini = config.aiMode === 'real' ? createGeminiReader(config.gemini) : createFakeReader({ name: 'fake' })

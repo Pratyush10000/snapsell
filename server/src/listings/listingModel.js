@@ -22,11 +22,14 @@ const listingSchema = new mongoose.Schema(
     aiSuggestion: { type: aiSuggestionSchema, required: true },
     cleanBackground: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
+    words: { type: [String] },
+    nameWords: { type: [String] },
   },
   { timestamps: true },
 )
 
 listingSchema.index({ deletedAt: 1, createdAt: -1 })
+listingSchema.index({ words: 1 })
 listingSchema.index(
   { analysis: 1 },
   { unique: true, partialFilterExpression: { deletedAt: { $type: 'null' } } },
