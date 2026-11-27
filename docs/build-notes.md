@@ -34,3 +34,11 @@
 - **The same rules check what the seller posts.** `validatePostedFields` uses the same checks, needs all five fields, and answers with a plain message for each problem, so the website can show it next to the right box.
 - **"Fields kept" is counted by `changedFields`.** It compares what the AI filled in with what the seller finally posted, and lists the fields that were edited. Fields the AI left blank are not counted, because the seller had to fill them anyway. Kept fields = AI-filled fields minus edited fields.
 - **Interview question:** "How do you stop the AI putting bad data in your database?" We never trust its reply: every field is checked against fixed lists and limits, and bad ones are blanked so the seller fills them in.
+
+## Step 5: Photo storage on Cloudinary
+
+- **Photos live on Cloudinary, not in MongoDB.** Our free database holds only 512 MB, and a few hundred photos would fill it. Cloudinary is a free photo-hosting service: we send it a photo and it keeps the photo and serves it fast. The database keeps only a short text pointer.
+- **We store a public ID, not a full address.** A public ID is the photo's name on Cloudinary (like `snapsell/abc`). The full web address is built from it when needed, so if the address style or the sizes change, we change one function and not every saved listing.
+- **Two named sizes, and "strict transformations", protect our free credits.** A transformation is a resize done by Cloudinary when the address asks for it. The two named sizes, `snapsell_thumb` (small square) and `snapsell_full` (big), are the only ones allowed. With strict transformations on, a stranger cannot edit the address to ask for a huge or odd size and use up our free credits.
+- **A fake storage for tests.** It has the same three actions (`upload`, `remove`, `urls`) but keeps photos in a list in memory, so tests never touch the real Cloudinary. It can also be told to fail the next upload, so we can test what happens when saving a photo goes wrong.
+- **Interview question:** "Why not keep photos in your database?" The free database is small (512 MB) and photos are big, so photos go to a service made for them, and the database keeps only the public ID.
