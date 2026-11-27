@@ -153,10 +153,10 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 ## Step 19: Live chat
 
 - **One chat per buyer per listing.** A buyer taps "Chat with seller" and gets one conversation for that listing. Tapping twice, or in two tabs, still gives one. Every message is saved in the database.
-- **Requests write, Socket.IO is only the doorbell.** Sending a message is a normal request to the server, and the server saves it. Then the live connection (Socket.IO) just tells the other person's open page "something new arrived". If the live connection is down, nothing is lost, because the message is already saved.
+- **Requests write, Socket.IO is only the doorbell.** Sending a message is a normal request to the server, and the server saves it. Then the server pushes the saved message itself, over the live connection (Socket.IO), to both people's open pages. If the live connection is down, nothing is lost, because the message is already saved.
 - **Unread counters.** Each conversation keeps a count of unread messages for the buyer and one for the seller. The menu shows `Messages (N)` with the total. Opening a conversation marks it read.
 - **Privacy.** Only the buyer and the seller of a conversation can open it. Anyone else, or a made-up id, gets "Conversation not found." The live connection checks the login token too.
-- **After the free server sleeps.** Render's free server sleeps when idle, and the live connection drops. When it comes back, the menu count and the open conversation reload by themselves. A message shows only once, even if it arrives twice (as the send reply and as the live copy), because each message has an id and the page skips ids it already shows.
+- **After the free server sleeps.** Render's free server sleeps after 15 minutes with no visitors. An open SnapSell tab with the live connection counts as a visitor, so the server stays awake while someone has the app open. When it restarts or redeploys, the live connection drops. When it comes back, the menu count and the open conversation reload by themselves. A message shows only once, even if it arrives twice (as the send reply and as the live copy), because each message has an id and the page skips ids it already shows.
 - **Interview question:** "What happens if the seller is offline?" The message is saved, their counter goes up, and they see `Messages (1)` the next time they open the app.
 
 ## Runbook: going live and keeping it up
