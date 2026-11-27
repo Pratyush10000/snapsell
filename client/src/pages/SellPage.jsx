@@ -11,6 +11,10 @@ export default function SellPage() {
   const [readError, setReadError] = useState('')
   const [analysisId, setAnalysisId] = useState(null)
   const [photo, setPhoto] = useState(null)
+  const [cleanPhoto, setCleanPhoto] = useState(null)
+  const [showingClean, setShowingClean] = useState(false)
+  const [cleaning, setCleaning] = useState(false)
+  const [cleanError, setCleanError] = useState('')
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState({ title: '', description: '', category: '', condition: '', price: '' })
   const [posting, setPosting] = useState(false)
@@ -47,6 +51,10 @@ export default function SellPage() {
     setNotice('')
     setAnalysisId(null)
     setPhoto(null)
+    setCleanPhoto(null)
+    setShowingClean(false)
+    setCleaning(false)
+    setCleanError('')
     setPostError('')
     setFieldErrors({})
     try {
@@ -83,6 +91,30 @@ export default function SellPage() {
     setReading(false)
   }
 
+  async function handleRemoveBackground() {
+    setCleanError('')
+    if (cleanPhoto) {
+      setShowingClean(true)
+      return
+    }
+    setCleaning(true)
+    const result = await api.post('/api/photos/' + analysisId + '/clean', {})
+    if (!mounted.current) return
+    if (result.ok) {
+      setCleanPhoto(result.data.cleanPhoto)
+      setShowingClean(true)
+    } else {
+      setCleanError(errorMessage(result))
+    }
+    setCleaning(false)
+  }
+
+  function handleImageError() {
+    if (!showingClean) return
+    setShowingClean(false)
+    setCleanError("Couldn't remove the background for this photo.")
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setPosting(true)
@@ -95,6 +127,7 @@ export default function SellPage() {
       category: form.category,
       condition: form.condition,
       price: form.price === '' ? null : Number(form.price),
+      cleanBackground: showingClean,
     })
     if (!mounted.current) return
     if (result.ok) {
@@ -119,7 +152,17 @@ export default function SellPage() {
       )}
       {reading && <p>Reading your photo…</p>}
       {readError && <p role="alert">{readError}</p>}
-      {photo && <img src={photo.thumbUrl} alt="Your photo" />}
+      {photo && (
+        <img src={showingClean ? cleanPhoto.thumbUrl : photo.thumbUrl} alt="Your photo" onError={handleImageError} />
+      )}
+      {analysisId && photo && !showingClean && (
+        <button type="button" onClick={handleRemoveBackground} disabled={cleaning}>Remove background</button>
+      )}
+      {showingClean && (
+        <button type="button" onClick={() => setShowingClean(false)}>Use original photo</button>
+      )}
+      {cleaning && <p>Removing background…</p>}
+      {cleanError && <p role="alert">{cleanError}</p>}
       {analysisId && lists && (
         <form onSubmit={handleSubmit}>
           {notice && <p>{notice}</p>}
