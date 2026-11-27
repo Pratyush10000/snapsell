@@ -1,0 +1,54 @@
+import { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router'
+import { api, errorMessage } from '../api.js'
+import { useChat } from '../chat/ChatContext.jsx'
+
+export default function MessagesPage() {
+  const { subscribe } = useChat()
+  const [conversations, setConversations] = useState(null)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async (isAlive) => {
+    const result = await api.get('/api/conversations')
+    if (!isAlive()) return
+    if (result.ok) {
+      setConversations(result.data.conversations)
+      setError('')
+    } else {
+      setError(errorMessage(result))
+    }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    const isAlive = () => alive
+    load(isAlive)
+    const unsubscribe = subscribe((event) => {
+      if (event.type === 'message' || event.type === 'reconnect') load(isAlive)
+    })
+    return () => { alive = false; unsubscribe() }
+  }, [load, subscribe])
+
+  return (
+    <section>
+      <h1>Messages</h1>
+      {error && <p role="alert">{error}</p>}
+      {!conversations && !error && <p>Loading…</p>}
+      {conversations && conversations.length === 0 && <p>No messages yet.</p>}
+      {conversations && conversations.length > 0 && (
+        <ul>
+          {conversations.map((c) => (
+            <li key={c.id}>
+              <Link to={'/messages/' + c.id}>
+                <strong>{c.listing.title}</strong>
+                <span>with {c.otherName}</span>
+                <span>{c.lastMessageText}</span>
+                {c.unread > 0 && <span>{c.unread} new</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
