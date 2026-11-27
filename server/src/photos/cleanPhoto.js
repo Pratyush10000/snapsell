@@ -3,7 +3,14 @@ import { PhotoAnalysis } from './photoAnalysisModel.js'
 import { checkCleanupLimits } from './limits.js'
 
 export function createPhotoCleaner({ storage, checkCleanedPhoto, now, limits, ownerUserId }) {
-  async function clean({ sellerId, analysisId }) {
+  let turn = Promise.resolve()
+  function oneAtATime(work) {
+    const result = turn.then(work)
+    turn = result.catch(() => {})
+    return result
+  }
+
+  async function cleanNow({ sellerId, analysisId }) {
     if (!mongoose.isValidObjectId(analysisId)) return { type: 'notFound' }
     const rec = await PhotoAnalysis.findOne({ _id: analysisId, seller: sellerId })
     if (!rec) return { type: 'notFound' }
@@ -26,11 +33,16 @@ export function createPhotoCleaner({ storage, checkCleanedPhoto, now, limits, ow
 
     const at = new Date(now())
     const updated = await PhotoAnalysis.findOneAndUpdate(
-      { _id: rec._id, cleanedAt: null },
+      { _id: rec._id, cleanedAt: null, 'photo.publicId': rec.photo.publicId },
       { $set: { cleanedAt: at, lastCleanedAt: at }, $inc: { cleanups: 1 } },
       { returnDocument: 'after' },
     )
-    return { type: updated ? 'cleaned' : 'cached', cleanPhoto }
+    if (!updated) return { type: 'needsUpload' }
+    return { type: 'cleaned', cleanPhoto }
+  }
+
+  function clean(args) {
+    return oneAtATime(() => cleanNow(args))
   }
 
   return { clean }

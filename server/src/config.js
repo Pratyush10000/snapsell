@@ -11,6 +11,12 @@ const requiredInProduction = [
   'CLOUDINARY_API_SECRET',
 ]
 
+function cleanupLimit(value, fallback) {
+  const text = String(value ?? '').trim()
+  if (!/^\d+$/.test(text)) return fallback
+  return Number(text)
+}
+
 export function loadConfig(env) {
   if (!env.JWT_SECRET) throw new Error('JWT_SECRET is missing')
 
@@ -49,8 +55,8 @@ export function loadConfig(env) {
     limits: {
       sellerDailyPhotos: Number(env.SELLER_DAILY_PHOTOS) || 10,
       appDailyPhotos: Number(env.APP_DAILY_PHOTOS) || 60,
-      sellerDailyCleanups: Number(env.SELLER_DAILY_CLEANUPS) || 2,
-      appDailyCleanups: Number(env.APP_DAILY_CLEANUPS) || 3,
+      sellerDailyCleanups: cleanupLimit(env.SELLER_DAILY_CLEANUPS, 2),
+      appDailyCleanups: cleanupLimit(env.APP_DAILY_CLEANUPS, 3),
     },
   }
 }

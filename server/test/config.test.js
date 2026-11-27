@@ -35,4 +35,11 @@ describe('loadConfig', () => {
     expect(loadConfig({ JWT_SECRET: 'dev', SELLER_DAILY_CLEANUPS: '5', APP_DAILY_CLEANUPS: '9' }).limits)
       .toMatchObject({ sellerDailyCleanups: 5, appDailyCleanups: 9 })
   })
+  it('lets 0 turn background removal off and falls back to the defaults for bad values', () => {
+    const limits = (v) => loadConfig({ JWT_SECRET: 'dev', SELLER_DAILY_CLEANUPS: v, APP_DAILY_CLEANUPS: v }).limits
+    expect(limits('0')).toMatchObject({ sellerDailyCleanups: 0, appDailyCleanups: 0 })
+    for (const bad of ['', '-1', '1.5', 'abc', undefined]) {
+      expect(limits(bad)).toMatchObject({ sellerDailyCleanups: 2, appDailyCleanups: 3 })
+    }
+  })
 })
