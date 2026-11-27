@@ -184,6 +184,10 @@ This part is for the owner. Claude does not deploy, push or create accounts. Nev
 
 ### F. Create the Render web service
 
+Do sections C (Cloudinary) and D (AI keys) first. The live server refuses to start without those values.
+
+The live server only starts with `AI_MODE=real`; that's on purpose, so fake answers can never go live.
+
 Settings:
 - Root directory: `server`
 - Region: **Virginia (US East)**. It cannot be changed later.
@@ -201,10 +205,14 @@ Environment variables:
 - `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`
 - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `SELLER_DAILY_PHOTOS=10`
-- `APP_DAILY_PHOTOS` = (the Gemini daily limit from section D) + 75 − 10
+- `APP_DAILY_PHOTOS` = (the Gemini daily limit from section D) + 75 − 10. For example, if AI Studio shows a daily limit of 250, enter 250 + 75 − 10 = 315.
 - `CLIENT_ORIGIN=https://placeholder.invalid` for now (section H sets the real value)
 
-Expected: the deploy succeeds, and `https://<render-address>/api/health` shows `{"ok":true}`.
+Then, in this order:
+1. After the service is created, the **first deploy is expected to fail** with a database timeout. That is normal: Atlas does not let Render in yet.
+2. Do section I now, to add Render's outbound IP ranges to Atlas. The ranges only show once the service exists.
+3. Click **Manual Deploy**, or redeploy.
+4. **Expected:** the deploy succeeds, and `https://<render-address>/api/health` shows `{"ok":true}`.
 
 ### G. Create the Vercel project
 
@@ -220,10 +228,12 @@ Expected: the deploy succeeds, and `https://<render-address>/api/health` shows `
 
 ### I. Atlas network access for Render
 
+Do this right after the first (failed) deploy in section F, then redeploy there.
+
 1. In Render, open the service → Connect → Outbound, and copy the IP ranges.
 2. In Atlas, open Network Access and add each range.
 3. Remove any "allow from anywhere" (`0.0.0.0/0`) entry.
-4. Redeploy. Expected: the Render logs show no database errors.
+4. Go back to section F step 3 and redeploy. Expected: the Render logs show no database errors.
 5. If Render shows no outbound ranges for a free service, **stop and decide with Claude**. The only fallback is to allow all addresses, and the design rules that out.
 
 ### J. Sign up first, then set OWNER_USER_ID
