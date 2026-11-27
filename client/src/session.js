@@ -1,17 +1,17 @@
-const KEY = 'snapsell.session'
+export const SESSION_KEY = 'snapsell.session'
 
 export function loadSession() {
   try {
-    return JSON.parse(localStorage.getItem(KEY))
+    return JSON.parse(localStorage.getItem(SESSION_KEY))
   } catch {
     return null
   }
 }
 
 export function saveSession(session) {
-  localStorage.setItem(KEY, JSON.stringify(session))
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session))
 }
 
 export function clearSession() {
-  localStorage.removeItem(KEY)
+  localStorage.removeItem(SESSION_KEY)
 }

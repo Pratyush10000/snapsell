@@ -1,10 +1,18 @@
-import { createContext, useContext, useState } from 'react'
-import { loadSession, saveSession, clearSession } from './session.js'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { SESSION_KEY, loadSession, saveSession, clearSession } from './session.js'
 
 const SessionContext = createContext(null)
 
 export function SessionProvider({ children }) {
   const [session, setSession] = useState(loadSession())
+
+  useEffect(() => {
+    function onStorage(event) {
+      if (event.key === SESSION_KEY || event.key === null) setSession(loadSession())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   function signIn(newSession) {
     saveSession(newSession)

@@ -11,10 +11,12 @@ const defaultChat = { unreadCount: 0, setUnreadCount() {}, subscribe() { return 
 const ChatContext = createContext(defaultChat)
 
 export function ChatProvider({ children, connect = connectChat }) {
-  const { session } = useSession()
+  const { session, signOut } = useSession()
   const token = session ? session.token : null
   const [unreadCount, setUnreadCount] = useState(0)
   const subscribers = useRef(new Set())
+  const signOutRef = useRef(signOut)
+  signOutRef.current = signOut
 
   const subscribe = useCallback((handler) => {
     subscribers.current.add(handler)
@@ -34,6 +36,9 @@ export function ChatProvider({ children, connect = connectChat }) {
       if (connects > 1) notify({ type: 'reconnect' })
       const res = await api.get('/api/conversations/unread')
       if (active && res.ok) setUnreadCount(res.data.count)
+    })
+    socket.on('connect_error', (err) => {
+      if (active && err.message === 'unauthorized') signOutRef.current()
     })
     socket.on('unread', ({ count }) => {
       if (active) setUnreadCount(count)

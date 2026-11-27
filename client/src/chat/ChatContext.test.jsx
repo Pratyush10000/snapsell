@@ -57,3 +57,11 @@ it('disconnects on log out', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
   await waitFor(() => expect(socket.disconnect).toHaveBeenCalled()); expect(screen.getByText('count 0')).toBeTruthy()
 })
+it('logs out when the live connection says the login is no longer valid', async () => {
+  const { socket } = setUp()
+  socket.fire('connect_error', new Error('timeout'))
+  expect(socket.disconnect).not.toHaveBeenCalled(); expect(localStorage.getItem('snapsell.session')).not.toBeNull()
+  socket.fire('connect_error', new Error('unauthorized'))
+  await waitFor(() => expect(socket.disconnect).toHaveBeenCalled())
+  expect(localStorage.getItem('snapsell.session')).toBeNull()
+})
