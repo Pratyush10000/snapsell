@@ -39,3 +39,30 @@ it('shows the error when the chat cannot start', async () => {
   show(); fireEvent.click(await screen.findByRole('button', { name: 'Chat with seller' }))
   expect(await screen.findByText('Listing not found.')).toBeTruthy()
 })
+
+const showWith = (priceCheck) => {
+  api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { ...listing, priceCheck } })
+  render(<SessionProvider><MemoryRouter initialEntries={['/listings/l1']}><Routes>
+    <Route path="/listings/:id" element={<ListingPage />} />
+  </Routes></MemoryRouter></SessionProvider>)
+}
+
+it('shows the price tag and the similar range it is based on', async () => {
+  showWith({ label: 'Fair price', basis: 'listings', count: 5, low: 800, middle: 1000, high: 1200 })
+  expect((await screen.findByText('Fair price')).className).toBe('price-tag')
+  expect(screen.getByText('Similar items here: ₹800–₹1,200 (5 listings).')).toBeTruthy()
+})
+it('shows one price when the similar listings all cost the same', async () => {
+  showWith({ label: 'Good price', basis: 'listings', count: 3, low: 1000, middle: 1000, high: 1000 })
+  expect(await screen.findByText('Similar items here: ₹1,000 (3 listings).')).toBeTruthy()
+})
+it("says when the tag is based on the AI's estimate", async () => {
+  showWith({ label: 'Above usual', basis: 'ai', estimate: 1000 })
+  expect(await screen.findByText('Above usual')).toBeTruthy()
+  expect(screen.getByText("Compared with our AI's estimate: ₹1,000.")).toBeTruthy()
+})
+it('shows no tag without a price check', async () => {
+  showWith(null)
+  await screen.findByText('Wooden study table')
+  expect(screen.queryByText(/Similar items here|AI's estimate|Good price|Fair price|Above usual/)).toBeNull()
+})

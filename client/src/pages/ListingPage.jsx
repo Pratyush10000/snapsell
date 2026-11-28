@@ -4,6 +4,12 @@ import { useSession } from '../SessionContext.jsx'
 import { api, errorMessage } from '../api.js'
 import { formatPrice } from '../formatPrice.js'
 
+function basisLine(check) {
+  if (check.basis === 'ai') return "Compared with our AI's estimate: " + formatPrice(check.estimate) + '.'
+  const range = check.low === check.high ? formatPrice(check.low) : formatPrice(check.low) + '–' + formatPrice(check.high)
+  return 'Similar items here: ' + range + ' (' + check.count + ' listings).'
+}
+
 export default function ListingPage() {
   const { id } = useParams()
   const [listing, setListing] = useState(null)
@@ -44,11 +50,13 @@ export default function ListingPage() {
   }
 
   if (!listing) return <p>{message}</p>
+  const priceCheck = listing.priceCheck
   return (
     <article>
       {listing.photo ? <img src={listing.photo.fullUrl} alt={listing.title} /> : <p>No photo</p>}
       <h1>{listing.title}</h1>
-      <p>{formatPrice(listing.price)}</p>
+      <p>{formatPrice(listing.price)}{priceCheck && <> <span className="price-tag">{priceCheck.label}</span></>}</p>
+      {priceCheck && <p>{basisLine(priceCheck)}</p>}
       <p>{listing.category}</p>
       <p>{listing.condition}</p>
       <p>{listing.description}</p>

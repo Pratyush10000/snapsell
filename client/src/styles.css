@@ -22,3 +22,12 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
 .item-card img {
   max-width: 100%;
 }
+
+.price-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: #e8f1ff;
+  font-size: 0.85rem;
+}
