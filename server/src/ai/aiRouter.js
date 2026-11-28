@@ -1,8 +1,10 @@
+import { ONE_ITEM } from './prompt.js'
+
 export function createAiRouter({ gemini, groq, now, pauseMs = 600000, log = () => {} }) {
   let pausedUntil = 0
 
-  async function ask(reader, jpeg) {
-    const result = await reader.read(jpeg)
+  async function ask(reader, jpeg, job) {
+    const result = await reader.read(jpeg, job)
     if (result.kind === 'error') {
       log(JSON.stringify({ event: 'ai_error', ai: reader.name, status: result.status ?? null }))
     }
@@ -12,9 +14,9 @@ export function createAiRouter({ gemini, groq, now, pauseMs = 600000, log = () =
     return result
   }
 
-  async function read(jpeg, { geminiAllowed }) {
+  async function read(jpeg, { geminiAllowed, job = ONE_ITEM }) {
     if (geminiAllowed && now() >= pausedUntil) {
-      const result = await ask(gemini, jpeg)
+      const result = await ask(gemini, jpeg, job)
       if (result.kind === 'answer') {
         return { status: 'done', raw: result.raw, provider: gemini.name }
       }
@@ -26,7 +28,7 @@ export function createAiRouter({ gemini, groq, now, pauseMs = 600000, log = () =
       }
     }
 
-    const result = await ask(groq, jpeg)
+    const result = await ask(groq, jpeg, job)
     if (result.kind === 'answer') {
       return { status: 'done', raw: result.raw, provider: groq.name }
     }

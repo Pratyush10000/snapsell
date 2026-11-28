@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { createGroqReader } from '../src/ai/groqReader.js'
+import { PHOTO_PROMPT, MANY_PROMPT, MANY_ITEMS } from '../src/ai/prompt.js'
 
 const answer = { title: 'Wooden study table', description: 'Solid wood.', category: 'Furniture', condition: 'Good', price: 1500 }
 const create = vi.fn()
@@ -19,4 +20,21 @@ it('reports a missing model as an error with its status', async () => {
 it('reports empty content as an error', async () => {
   create.mockResolvedValueOnce({ choices: [{ message: { content: '' } }] })
   expect(await reader.read(Buffer.from('a'))).toEqual({ kind: 'error', status: null })
+})
+
+it('sends the one-item prompt with up to 600 tokens by default', async () => {
+  create.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify(answer) } }] })
+  await reader.read(Buffer.from('a'))
+  const [args] = create.mock.calls.at(-1)
+  expect(args.messages[0].content[0].text).toBe(PHOTO_PROMPT); expect(args.max_completion_tokens).toBe(600)
+})
+it('sends the several-items prompt with up to 2500 tokens', async () => {
+  create.mockResolvedValueOnce({ choices: [{ message: { content: '{"items":[]}' } }] })
+  expect(await reader.read(Buffer.from('a'), MANY_ITEMS)).toEqual({ kind: 'answer', raw: { items: [] } })
+  const [args] = create.mock.calls.at(-1)
+  expect(args.messages[0].content[0].text).toBe(MANY_PROMPT); expect(args.max_completion_tokens).toBe(2500)
+})
+it('reports a several-items reply without an items list as an error', async () => {
+  create.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify(answer) } }] })
+  expect(await reader.read(Buffer.from('a'), MANY_ITEMS)).toEqual({ kind: 'error', status: null })
 })

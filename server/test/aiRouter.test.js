@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { createAiRouter } from '../src/ai/aiRouter.js'
-import { createFakeReader } from '../src/ai/fakeReader.js'
+import { createFakeReader, FAKE_ANSWER, FAKE_MANY_ANSWER } from '../src/ai/fakeReader.js'
+import { ONE_ITEM, MANY_ITEMS } from '../src/ai/prompt.js'
 
 const raw = { title: 't' }
 const setup = (geminiResults = [], groqResults = []) => {
@@ -49,4 +50,23 @@ it('logs each AI error and block with only the AI name and status', async () => 
 it('fails when both fail, and a Groq block counts as a failure', async () => {
   expect(await ask(setup([{ kind: 'error', status: 500 }], [{ kind: 'error', status: 500 }]).router)).toEqual({ status: 'failed' })
   expect(await ask(setup([], [{ kind: 'blocked' }]).router, false)).toEqual({ status: 'failed' })
+})
+
+it('passes the job to each AI it asks', async () => {
+  const s = setup([{ kind: 'error', status: 500 }], [{ kind: 'answer', raw }])
+  await s.router.read(Buffer.from('a'), { geminiAllowed: true, job: MANY_ITEMS })
+  expect(s.gemini.jobs).toEqual(['many']); expect(s.groq.jobs).toEqual(['many'])
+})
+it('uses the one-item job when none is given', async () => {
+  const s = setup([{ kind: 'answer', raw }]); await ask(s.router)
+  expect(s.gemini.jobs).toEqual(['one'])
+})
+it('the fake AI answers each job', async () => {
+  const fake = createFakeReader()
+  expect(await fake.read(Buffer.from('a'))).toEqual({ kind: 'answer', raw: FAKE_ANSWER })
+  expect(await fake.read(Buffer.from('a'), ONE_ITEM)).toEqual({ kind: 'answer', raw: FAKE_ANSWER })
+  expect((await fake.read(Buffer.from('a'), MANY_ITEMS)).raw).toBe(FAKE_MANY_ANSWER)
+  expect(FAKE_MANY_ANSWER.items).toHaveLength(3)
+  for (const item of FAKE_MANY_ANSWER.items) expect(item.box_2d).toHaveLength(4)
+  expect(fake.jobs).toEqual([null, 'one', 'many'])
 })
