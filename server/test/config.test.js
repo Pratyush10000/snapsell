@@ -11,6 +11,12 @@ describe('loadConfig', () => {
       ownerUserId: '', cloudinary: { folder: 'snapsell-dev' }, groq: { model: 'qwen/qwen3.8-27b' },
       limits: { sellerDailyPhotos: 10, appDailyPhotos: 60 } })
   })
+  it('reads the Google client ID, and leaves Google sign-in off without one', () => {
+    expect(loadConfig({ JWT_SECRET: 'dev' }).google).toEqual({ clientId: '' })
+    expect(loadConfig({ JWT_SECRET: 'dev', GOOGLE_CLIENT_ID: ' 123-abc.apps.googleusercontent.com ' }).google)
+      .toEqual({ clientId: '123-abc.apps.googleusercontent.com' })
+    expect(loadConfig(live).google).toEqual({ clientId: '' })
+  })
   it('always needs a JWT secret', () => expect(() => loadConfig({})).toThrow('JWT_SECRET'))
   it('refuses the fake AI in production', () =>
     expect(() => loadConfig({ ...live, AI_MODE: 'fake' })).toThrow('AI_MODE must be "real" in production'))

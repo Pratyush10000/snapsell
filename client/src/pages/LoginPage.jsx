@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { useSession } from '../SessionContext.jsx'
 import TryDemoButton from '../components/TryDemoButton.jsx'
+import GoogleButton from '../components/GoogleButton.jsx'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -40,6 +41,7 @@ export default function LoginPage() {
         </div>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="button-primary" disabled={sending}>Log in</button>
+        <GoogleButton />
       </form>
       {!session && (
         <div className="demo-box">

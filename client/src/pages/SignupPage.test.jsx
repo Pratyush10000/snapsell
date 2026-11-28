@@ -29,3 +29,12 @@ it("shows the server's message", async () => {
   show(); fill(); fireEvent.click(screen.getByRole('button', { name: 'Sign up' }))
   expect(await screen.findByText('An account with this email already exists.')).toBeTruthy()
 })
+it('offers Continue with Google only when it is set up', () => {
+  const first = show()
+  expect(screen.queryByText("By continuing with Google, you confirm you're 18 or older.")).toBeNull()
+  first.unmount()
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'abc.apps.googleusercontent.com')
+  show()
+  expect(screen.getByText("By continuing with Google, you confirm you're 18 or older.")).toBeTruthy()
+  vi.unstubAllEnvs()
+})

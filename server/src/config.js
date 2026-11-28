@@ -52,6 +52,7 @@ export function loadConfig(env) {
     aiMode: env.AI_MODE === 'real' ? 'real' : 'fake',
     gemini: { apiKey: env.GEMINI_API_KEY || '', model: env.GEMINI_MODEL || '' },
     groq: { apiKey: env.GROQ_API_KEY || '', model: env.GROQ_MODEL || 'qwen/qwen3.8-27b' },
+    google: { clientId: (env.GOOGLE_CLIENT_ID ?? '').trim() },
     cloudinary: {
       cloudName: env.CLOUDINARY_CLOUD_NAME || '',
       apiKey: env.CLOUDINARY_API_KEY || '',

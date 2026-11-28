@@ -1549,6 +1549,35 @@ input[type='checkbox'] {
   font-size: 17px;
 }
 
+.auth-or {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.auth-or::before,
+.auth-or::after {
+  flex: 1;
+  border-top: 1px solid var(--line);
+  content: '';
+}
+
+.google-signin {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+
+.google-signin-button {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
 .auth .demo-box {
   justify-content: center;
   padding: 20px;

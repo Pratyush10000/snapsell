@@ -97,7 +97,7 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 ## Step 12: Client skeleton and waking banner
 
 - **Vite and React Router.** Vite is the tool that runs the React app while you work (`npm run dev`) and packs it into plain files for hosting (`npm run build`). React Router (the library that shows a different page for each web address, like `/sell`) lets one page act like many.
-- **The client keeps only one setting, `VITE_API_URL`, the server's address.** Anything starting with `VITE_` is copied into the public JavaScript that every visitor can read, so no secret ever goes in it. The secret keys stay on the server.
+- **The client keeps two settings: `VITE_API_URL`, the server's address, and the optional `VITE_GOOGLE_CLIENT_ID` (Step 27), which is public by design.** Anything starting with `VITE_` is copied into the public JavaScript that every visitor can read, so no secret ever goes in it. The secret keys stay on the server.
 - **The waking banner handles Render's sleep.** Render's free server falls asleep when nobody uses it and takes about a minute to wake. On load, the page asks `/api/health`; if there is no proper `{ ok: true }` answer within 3 seconds, it shows "Waking up the server, about a minute…" and asks again every 3 seconds until the server answers.
 - **`vercel.json` fixes page refreshes.** The app really has only one file, `index.html`. Without the rewrite (a rule that serves another file for a web address), refreshing on `/sell` would give a "not found" page; with it, Vercel always sends `index.html` and React Router picks the page.
 - **Interview question:** "What happens when your free server is asleep?" The page checks the server's health address, shows a "waking up" message after 3 seconds, and keeps retrying until the server replies, so visitors see a message instead of a broken page.
@@ -107,7 +107,7 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Forms use React state.** "State" is a value React remembers for a page. Each box (name, email, password, the 18-or-older tick) has its own state, and every keystroke updates it, so the page always knows what is typed. The 18 box starts unticked, so the seller must tick it on purpose. While the request is running the button is switched off, so a double click cannot send it twice.
 - **The token is kept in the browser's localStorage under `snapsell.session`.** localStorage is a small store inside the visitor's browser that survives a refresh. After sign-up or log-in we save the token and the name there. If the token expires (after 7 days) or is refused, the server answers 401, the client wipes the saved session and sends the visitor to `/login`.
 - **The session context shares "who is logged in" with every page.** A context is React's way to hand one value to many pages without passing it down by hand. `useSession()` gives `session`, `signIn` and `signOut`, and the nav bar uses it to show the name and a Log out button. `RequireSession` sends visitors without a session to `/login`; Tasks 14 and 15 will use it.
-- **Interview question:** "Where do you keep the login token, and what happens when it expires?" In localStorage; when the server says 401, the client clears it and goes to the log-in page. (Trade-off: any script on the page could read localStorage, so we keep the page free of untrusted scripts.)
+- **Interview question:** "Where do you keep the login token, and what happens when it expires?" In localStorage; when the server says 401, the client clears it and goes to the log-in page. (Trade-off: any script on the page could read localStorage, so we keep the page free of untrusted scripts. The only outside script is Google's sign-in script. Once Google sign-in is turned on, it loads when someone opens the log-in or sign-up page and stays in the tab until a reload, so we also trust Google's script with the token.)
 
 ## Step 14: Browse pages: home, one listing, my listings
 
@@ -238,6 +238,22 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
   - Guests who post the sample photo add copies of the same listing to the home page for up to 24 hours. The README's demo path says posting isn't needed.
   - The demo seller's replies are fixed text, not AI.
 - **Interview question:** "How did you make the project easy to evaluate?" I looked at it as a recruiter would: no photo at hand, no second account, no time. Then I made each feature tryable in one tap without faking anything. The sample photo goes to the real AI, and the demo replies go through the real chat.
+
+## Step 27: Continue with Google
+
+- **Sign in with a Google account.** The log-in and sign-up pages show Google's own "Continue with Google" button under the form. It appears only when `VITE_GOOGLE_CLIENT_ID` is set on Vercel; until then the pages look as before. This is Google's button, not Google One Tap (the pop-up prompt).
+- **The browser only carries Google's answer; the server decides.** Google hands the page a signed note about the person, called an ID token. The page sends it to `POST /api/auth/google`. The server checks it with Google's own library (`google-auth-library`): Google's signature, that Google issued it, that it was made for SnapSell's client ID (`GOOGLE_CLIENT_ID` on Render) and that it hasn't expired. The library doesn't look at the email, so our route also refuses a token unless Google has verified the email. Then the server gives back SnapSell's usual token, so the rest of the app, chat included, works unchanged.
+- **Who is who.** A Google account is matched by Google's fixed ID for it (`sub`, stored as `googleId`), because a Google email can change.
+- **Never joined by email.** If an account with the same email already exists, Google sign-in doesn't open it: the person is told to log in with their password. Sign-up never checks that an email belongs to the person typing it, so joining by email would let someone who signed up first with your address, and their own password, into your account.
+- **Age and name.** Google doesn't say how old someone is, so the button carries the same line as Try demo: "By continuing with Google, you confirm you're 18 or older." A new account gets the person's first name, or the full name if that's all Google sends, or "Seller" and four digits if it sends none. Names are shown on listings and in chats, so the email is never used.
+- **No password.** A Google account gets a random password nobody knows, like guest accounts, so the log-in form simply never works for it.
+- **When Google says no.** The server writes one line to the log, `{"event":"google_sign_in_refused","reason":...}`, with a fixed reason such as `Wrong recipient` (the client IDs on Render and Vercel differ). It never logs the token or the email.
+- **Its limit.**
+  - Google's rules treat a public app like this as "production", to be published with a home page and privacy policy on a domain we own. SnapSell stays in Google's "Testing" status, which still lets any Google account sign in with just name and email, so Google's screen shows the website's address instead of the SnapSell name. Publishing properly needs our own domain and a privacy page.
+  - Google lists iPhones as needing its other sign-in mode, and SnapSell uses the pop-up. Google sign-in also doesn't work inside apps' own browsers, such as LinkedIn's or WhatsApp's; Try demo does.
+  - If Google sign-in is turned off, people who joined with Google can't log in until it is back on, because their password is random.
+  - Google's sign-in script is the one outside script on the website. It loads with the log-in or sign-up page and then stays in the tab until a reload.
+- **Interview question:** "Why don't you link a Google sign-in to an existing account with the same email?" Because our sign-up never proves who owns an email. Someone could sign up first with a victim's Gmail address and a password they know. If Google sign-in then opened that account, the victim would be using an account the other person can still enter. So matching is by Google's own ID only, and the token must have been made for our client ID, or a token for any other website would be accepted.
 
 ## Runbook: going live and keeping it up
 
@@ -461,3 +477,27 @@ Once the site is live, put its link in `README.md`, in place of "_link coming so
 3. Then visitors don't wait a minute for the server to wake up.
 4. One always-awake server uses about 730 hours a month. Check on Render's pricing page that this still fits in the free plan's monthly hours before you turn it on.
 5. Those free hours (750 a month in November 2026) are shared by every service in your Render workspace. When they run out, Render pauses all of that workspace's free services until the 1st of the next month. So turn the checker on only if SnapSell has a workspace of its own.
+
+### S. Turn on Continue with Google (optional)
+
+Use your **personal** Google account for all of this, never your work account. Push the code first, so Render and Vercel run it.
+
+1. Your Google account needs **2-Step Verification** turned on; Google asks for it before the developer console opens. It's free.
+2. Open console.cloud.google.com and create a project called `SnapSell`. If it asks for a billing account, skip it; if it asks for a card, stop.
+3. Open **Google Auth Platform → Get started**. App name `SnapSell`, **Audience: External**. Never pick "Personal": then only your own account could sign in, and it can't be changed later.
+   - **Support email:** everyone who signs in with Google can see it, so use an address you're happy to share. A Google Group you manage also works.
+   - **Contact email:** where Google sends warnings, such as the one before it deletes an unused client (step 10).
+4. **Data Access → Add or remove scopes:** tick `openid`, `.../auth/userinfo.email` and `.../auth/userinfo.profile`, click **Update**, then **Save**. Add nothing else.
+5. **Clients → Create client → Web application.** Under **Authorized JavaScript origins**, add `https://snapsell-eight.vercel.app` (the short address, no slash at the end). No redirect URI is needed. Copy the **Client ID**, which ends in `.apps.googleusercontent.com`. Keep it in Render's and Vercel's settings (and your own `.env`), not in the code. Ignore the client secret.
+6. Leave the app in **Testing**. With only those basic scopes, any Google account can sign in. Don't press "Publish app": publishing needs a privacy page and a home page on a domain we own (Step 27, "Its limit").
+7. On Render, add `GOOGLE_CLIENT_ID` = the Client ID, then **Save and deploy**, and wait until Render's Events say the deploy is live.
+8. On Vercel, add `VITE_GOOGLE_CLIENT_ID` = the same Client ID, then redeploy the latest deployment. The website reads it only while it is built.
+9. Check:
+   - The log-in page shows "Continue with Google", and signing in lands on the Sell page. A new client can take from a few minutes to a few hours before Google accepts it.
+   - Sign in once with a second Google account. If Google shows a "this app is in testing" warning, tell Claude.
+   - Try it on an iPhone in Safari, and open the link inside the LinkedIn app. If the iPhone fails, hide the button: delete `VITE_GOOGLE_CLIENT_ID` on Vercel and redeploy (Render can keep its setting), then tell Claude.
+   - "Google sign-in is not set up.": step 7 is missing, or its deploy hasn't finished.
+   - "Google sign-in did not work. Please try again." every time: look in Render's Logs for `google_sign_in_refused`. The reason `Wrong recipient` means the Client IDs on Render and Vercel differ; paste the same one into both.
+   - A Google window saying `origin_mismatch`: step 5's address isn't exactly `https://snapsell-eight.vercel.app`.
+10. Google deletes OAuth clients that go unused for six months, and emails the contact address 30 days before. When that email comes, change any setting of the client; that counts as use. A deleted client can be restored on the Deleted Credentials page for about 30 days, with the same Client ID. Only if that is too late, make a new client and repeat steps 5, 7 and 8.
+11. On your computer, leave `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` empty: the live Client ID only works on the live address. To try Google sign-in locally, make a second project, `SnapSell dev`, whose Web client has the origins `http://localhost` and `http://localhost:5173`, and ask Claude about the Referrer-Policy header Google asks for on http.

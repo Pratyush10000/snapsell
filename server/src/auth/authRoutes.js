@@ -16,7 +16,14 @@ function checkSignup({ name, email, password, isAdult }) {
   return null
 }
 
-export function authRoutes(config) {
+const GOOGLE_REFUSALS = /^(Wrong recipient|Invalid issuer|Token used too late|Token used too early|Invalid token signature|No pem found|Wrong number of segments|Failed to retrieve verification certificates)/
+
+function googleName({ given_name: given, name }) {
+  const found = [given, name].find((value) => typeof value === 'string' && value.trim())
+  return found ? found.trim().slice(0, 60) : `Seller ${String(randomInt(0, 10000)).padStart(4, '0')}`
+}
+
+export function authRoutes(config, { verifyGoogleToken = null, log = () => {} } = {}) {
   const router = express.Router()
 
   function sessionFor(user) {
@@ -55,6 +62,46 @@ export function authRoutes(config) {
       res.json(sessionFor(user))
     } catch (err) {
       next(err)
+    }
+  })
+
+  router.post('/google', async (req, res, next) => {
+    const taken = () => res.status(409).json({ error: 'An account with this email already exists. Log in with your password.' })
+    const refused = (reason) => {
+      log(JSON.stringify({ event: 'google_sign_in_refused', reason }))
+      return res.status(401).json({ error: 'Google sign-in did not work. Please try again.' })
+    }
+    let google = null
+    try {
+      if (!verifyGoogleToken) return res.status(404).json({ error: 'Google sign-in is not set up.' })
+      const { credential, isAdult } = req.body ?? {}
+      if (typeof credential !== 'string' || !credential || credential.length > 4096) return refused('no token')
+
+      try {
+        google = await verifyGoogleToken(credential)
+      } catch (err) {
+        return refused(GOOGLE_REFUSALS.exec(String(err?.message))?.[1] ?? 'other')
+      }
+      if (!google?.sub || google.email_verified !== true || typeof google.email !== 'string') return refused('email not verified')
+
+      const returning = await User.findOne({ googleId: google.sub })
+      if (returning) return res.json(sessionFor(returning))
+
+      const email = google.email.trim().toLowerCase()
+      if (await User.exists({ email })) return taken()
+
+      if (isAdult !== true) return res.status(400).json({ error: 'You must be 18 or older to use SnapSell.' })
+      const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10)
+      const user = await User.create({ name: googleName(google), email, googleId: google.sub, passwordHash, isAdult: true })
+      res.status(201).json(sessionFor(user))
+    } catch (err) {
+      if (err.code !== 11000) return next(err)
+      try {
+        const winner = google?.sub ? await User.findOne({ googleId: google.sub }) : null
+        return winner ? res.json(sessionFor(winner)) : taken()
+      } catch (again) {
+        next(again)
+      }
     }
   })
 

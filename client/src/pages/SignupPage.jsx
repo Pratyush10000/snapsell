@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { useSession } from '../SessionContext.jsx'
+import GoogleButton from '../components/GoogleButton.jsx'
 
 export default function SignupPage() {
   const [name, setName] = useState('')
@@ -49,6 +50,7 @@ export default function SignupPage() {
         </label>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="button-primary" disabled={sending}>Sign up</button>
+        <GoogleButton />
       </form>
     </div>
   )

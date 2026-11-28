@@ -9,8 +9,9 @@ import { chatRoutes } from './chat/chatRoutes.js'
 import { CATEGORIES, CONDITIONS } from './listings/listingRules.js'
 import { visitorCheck } from './visitorCheck.js'
 import { trustRenderAndCloudflare } from './visitorAddress.js'
+import { createGoogleVerifier } from './auth/googleVerifier.js'
 
-export function createApp({ config, storage, aiRouter, countryOf, now = Date.now, checkCleanedPhoto = createCleanChecker(), chatHub = { sendToUser() {} }, log = (line) => console.log(line), schedule = setTimeout }) {
+export function createApp({ config, storage, aiRouter, countryOf, now = Date.now, checkCleanedPhoto = createCleanChecker(), chatHub = { sendToUser() {} }, log = (line) => console.log(line), schedule = setTimeout, verifyGoogleToken = config.google.clientId ? createGoogleVerifier(config.google.clientId) : null }) {
   const app = express()
   app.set('trust proxy', trustRenderAndCloudflare)
   app.use(cors({ origin: [config.clientOrigin] }))
@@ -24,7 +25,7 @@ export function createApp({ config, storage, aiRouter, countryOf, now = Date.now
     res.json(visitorCheck({ ip: req.ip, forwardedFor: req.get('x-forwarded-for'), cloudflareIp: req.get('cf-connecting-ip') }))
   })
 
-  app.use('/api/auth', authLimiter(), authRoutes(config))
+  app.use('/api/auth', authLimiter(), authRoutes(config, { verifyGoogleToken, log }))
 
   app.get('/api/lists', (req, res) => {
     res.json({ categories: CATEGORIES, conditions: CONDITIONS })

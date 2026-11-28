@@ -25,3 +25,12 @@ it('shows the wrong-password message', async () => {
   show(); fill()
   expect(await screen.findByText('Email or password is wrong.')).toBeTruthy()
 })
+it('offers Continue with Google only when it is set up', () => {
+  const first = show()
+  expect(screen.queryByText("By continuing with Google, you confirm you're 18 or older.")).toBeNull()
+  first.unmount()
+  vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'abc.apps.googleusercontent.com')
+  show()
+  expect(screen.getByText("By continuing with Google, you confirm you're 18 or older.")).toBeTruthy()
+  vi.unstubAllEnvs()
+})
