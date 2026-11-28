@@ -8,10 +8,11 @@ import { listingRoutes } from './listings/listingRoutes.js'
 import { chatRoutes } from './chat/chatRoutes.js'
 import { CATEGORIES, CONDITIONS } from './listings/listingRules.js'
 import { visitorCheck } from './visitorCheck.js'
+import { trustRenderAndCloudflare } from './visitorAddress.js'
 
 export function createApp({ config, storage, aiRouter, countryOf, now = Date.now, checkCleanedPhoto = createCleanChecker(), chatHub = { sendToUser() {} }, log = (line) => console.log(line), schedule = setTimeout }) {
   const app = express()
-  app.set('trust proxy', 3)
+  app.set('trust proxy', trustRenderAndCloudflare)
   app.use(cors({ origin: [config.clientOrigin] }))
   app.use(express.json({ limit: '20kb' }))
 
