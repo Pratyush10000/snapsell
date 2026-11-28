@@ -204,6 +204,16 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **First results (28 Nov 2026).** Gemini read all 49 photos. Category: 35 of 41 right on the strict score (85%), and 39 of 41 on the fair score (95%). The two real misses: a set of books read as Home & Kitchen, and a guitar read as Electronics. Item counts: 3 of 8 exact and 6 of 8 within one, with an average miss of 0.9; on busy desks it finds fewer items than are there. Every photo's answer is in `measure/results.md`.
 - **Interview question:** "How do you know the AI is any good?" A fixed set of 49 photos with known answers. A strict score and a fair score for the category, and exact and within one for item counts, so a judgement call doesn't count as an AI mistake.
 
+## Step 25: The look
+
+- **One small design system.** All the styling is hand-written CSS in `client/src/styles.css`, with no new library. The colours and sizes are named once at the top (ink for text, ballpoint blue for every action, manila for price tags), and every page uses those names, so the site looks like one product.
+- **The price tag is the brand.** Every price sits on a manila swing tag with a punched hole, drawn with CSS only: `clip-path` cuts the point and `mask` punches the hole. The logo is the same tag, and the fair price label sits next to it on the listing page as a green, blue or amber sticker.
+- **A font kept in the repo.** Anek Latin, made by Ek Type in Mumbai, is free under the SIL Open Font License, with the licence in `client/public/fonts/`. It has a width setting: the narrow cut is used for headings and prices, the normal one for text. The site loads it from its own files, so no outside service is called, and it includes the ₹ sign.
+- **What first-time visitors see.** The home page says what SnapSell does ("Take a photo. We'll write the listing.") and shows an example: the sample office chair photo with the fields the AI fills in. The rows appear one by one, the only animation on the site, and it is switched off for visitors who ask their device for less motion.
+- **Same words, same behaviour.** The pages do exactly what they did before. Buttons, labels and messages keep their words, so the tests still pass. The one renamed label is "Choose a photo", and its tests changed with it. Separators that only screen readers need (the "·" in message lists and the names in chat) are hidden on screen but still read out.
+- **Its limit.** The look was checked in Chrome on a 1280 px desktop and a 390 px phone, using screenshots of a local copy of the app. It wasn't checked in Safari or Firefox, or with a real screen reader.
+- **Interview question:** "How did you make the UI look consistent without a framework?" Design tokens: a short list of named colours, sizes and corner styles at the top of one CSS file, used everywhere. Plus one memorable element, the price tag, instead of decoration on every page.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
