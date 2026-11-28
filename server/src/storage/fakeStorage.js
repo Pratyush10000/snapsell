@@ -12,7 +12,7 @@ export function createFakeStorage() {
     uploads.push(jpeg)
     const publicId = `fake/${nextNumber}`
     nextNumber += 1
-    return { publicId, version: 1 }
+    return { publicId, version: 1, width: 1000, height: 750 }
   }
 
   async function remove(publicId) {
@@ -35,9 +35,17 @@ export function createFakeStorage() {
     }
   }
 
+  function cropUrls({ publicId, version }, { x, y, width, height }) {
+    const base = `https://fake.cloudinary.test/s--fake--/c_crop,h_${height},w_${width},x_${x},y_${y}`
+    return {
+      thumbUrl: `${base}/t_snapsell_thumb/v${version}/${publicId}`,
+      fullUrl: `${base}/t_snapsell_full/v${version}/${publicId}`,
+    }
+  }
+
   function failNextUpload() {
     failNext = true
   }
 
-  return { uploads, removed, upload, remove, urls, cleanUrls, failNextUpload }
+  return { uploads, removed, upload, remove, urls, cleanUrls, cropUrls, failNextUpload }
 }

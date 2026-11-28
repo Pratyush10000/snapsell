@@ -9,7 +9,7 @@ export function createCloudinaryStorage({ cloudName, apiKey, apiSecret, folder, 
   async function upload(jpeg) {
     const data = `data:image/jpeg;base64,${jpeg.toString('base64')}`
     const result = await uploader.upload(data, { folder, resource_type: 'image' })
-    return { publicId: result.public_id, version: result.version }
+    return { publicId: result.public_id, version: result.version, width: result.width, height: result.height }
   }
 
   async function remove(publicId) {
@@ -39,5 +39,20 @@ export function createCloudinaryStorage({ cloudName, apiKey, apiSecret, folder, 
     return { thumbUrl: signed('snapsell_thumb_white'), fullUrl: signed('snapsell_full_white') }
   }
 
-  return { upload, remove, urls, cleanUrls }
+  function cropUrls({ publicId, version }, { x, y, width, height }) {
+    function signed(sizeName) {
+      return cloudinary.url(publicId, {
+        cloud_name: cloudName,
+        api_secret: apiSecret,
+        secure: true,
+        sign_url: true,
+        version,
+        analytics: false,
+        transformation: [{ crop: 'crop', x, y, width, height }, { transformation: sizeName }],
+      })
+    }
+    return { thumbUrl: signed('snapsell_thumb'), fullUrl: signed('snapsell_full') }
+  }
+
+  return { upload, remove, urls, cleanUrls, cropUrls }
 }
