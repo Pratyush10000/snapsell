@@ -29,7 +29,7 @@ async function setUp({ demo = true } = {}) {
   const say = (text) => request(t.app).post(`/api/conversations/${chat.body.id}/messages`).set(auth(buyer.token)).send({ text })
   const runNext = () => t.scheduled.shift().fn()
   const fromSeller = () => Message.find({ conversation: chat.body.id, sender: seller._id }).sort({ _id: 1 }).lean()
-  return { t, seller, buyer, chatId: chat.body.id, say, runNext, fromSeller }
+  return { t, seller, buyer, listing, chatId: chat.body.id, say, runNext, fromSeller }
 }
 
 it('answers a message about a sample listing, live and once', async () => {
@@ -100,4 +100,22 @@ it('logs a failed reply and tries again on the next message', async () => {
   expect(await fromSeller()).toHaveLength(0)
   await say('Hello again'); expect(t.scheduled).toHaveLength(1); await runNext()
   expect((await fromSeller()).map((m) => m.text)).toEqual([DEMO_REPLIES[0]])
+})
+
+it('stays quiet about a sample listing that was deleted, before or during the wait', async () => {
+  const { t, listing, say, runNext, fromSeller } = await setUp()
+  await say('Hello')
+  await Listing.updateOne({ _id: listing._id }, { $set: { deletedAt: new Date() } })
+  await runNext()
+  expect(await fromSeller()).toHaveLength(0)
+  expect((await say('Is it still there?')).status).toBe(201)
+  expect(t.scheduled).toHaveLength(0)
+})
+
+it('sends the next reply in order even if a reply runs twice, as with two servers', async () => {
+  const { t, say, fromSeller } = await setUp()
+  await say('Hello')
+  const { fn } = t.scheduled.shift()
+  await fn(); await fn()
+  expect((await fromSeller()).map((m) => m.text)).toEqual(DEMO_REPLIES.slice(0, 2))
 })

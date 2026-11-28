@@ -1,4 +1,4 @@
-import { it, expect, vi } from 'vitest'
+import { it, expect, vi, afterEach } from 'vitest'
 import { render as rtlRender, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { SessionProvider } from '../SessionContext.jsx'
@@ -142,13 +142,14 @@ it('shows a price hint under the one-item form and on every item card', async ()
   expect(await within(card(2)).findByText("Our AI's estimate: ₹250.", {}, { timeout: 2000 })).toBeTruthy()
   api.get.mockReset()
 })
+afterEach(() => { vi.unstubAllGlobals() })
 it('uses the shelf sample photo in several-items mode', async () => {
-  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['sample']) })
+  const fetchSpy = vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-type': 'image/jpeg' }), blob: async () => new Blob(['sample'], { type: 'image/jpeg' }) }))
+  vi.stubGlobal('fetch', fetchSpy)
   api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(readMany([draft(0, ANSWER)]))
   render(); fireEvent.click(screen.getByLabelText('Several items (a shelf or a room)'))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Use a sample photo' }).disabled).toBe(false))
   fireEvent.click(screen.getByRole('button', { name: 'Use a sample photo' }))
   expect(await screen.findByText('We found 1 item.')).toBeTruthy()
   expect(fetchSpy).toHaveBeenCalledWith('/samples/shelf-plants-shakers.jpg'); expect(api.postForm.mock.calls[0][1].get('mode')).toBe('many')
-  fetchSpy.mockRestore()
 })

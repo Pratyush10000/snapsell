@@ -97,3 +97,11 @@ it('lets buyers find the samples with plain words', async () => {
   expect((await titles('phone'))[0]).toBe('Android smartphone, 32 GB')
   expect((await titles('desk')).slice(0, 3).sort()).toEqual(['Simple study table', 'Study table with metal legs', 'Wooden study table'])
 })
+it("finds the samples for the home page's three example searches", async () => {
+  const t = makeTestApp()
+  await seedSamples({ storage: t.storage, now: Date.now })
+  const titles = async (q) => (await request(t.app).get('/api/listings').query({ q })).body.listings.map((l) => l.title)
+  expect((await titles('cheap study table')).slice(0, 3)).toEqual(['Simple study table', 'Wooden study table', 'Study table with metal legs'])
+  expect(await titles('cycle under 5000')).toEqual(['Mountain bike, 26 inch'])
+  expect(await titles('gym')).toEqual(['Pair of iron dumbbells'])
+})

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { fingerprintFile } from '../photo/fingerprint.js'
 import { shrinkToJpeg, UnreadablePhotoError } from '../photo/shrink.js'
-import { loadSamplePhoto } from '../photo/samplePhoto.js'
+import { loadSamplePhoto, SamplePhotoError } from '../photo/samplePhoto.js'
 import ListingFields from '../sell/ListingFields.jsx'
 import PriceHint from '../sell/PriceHint.jsx'
 import ItemDrafts from '../sell/ItemDrafts.jsx'
@@ -117,7 +117,9 @@ export default function SellPage() {
       }
     } catch (error) {
       if (!mounted.current) return
-      if (error instanceof UnreadablePhotoError) {
+      if (error instanceof SamplePhotoError) {
+        setReadError("The sample photo couldn't be loaded. Please try again.")
+      } else if (error instanceof UnreadablePhotoError) {
         setReadError("Your browser can't open this photo. Please choose a JPEG or PNG photo.")
       } else {
         setReadError('Something went wrong. Please try again.')

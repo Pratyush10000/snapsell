@@ -1,4 +1,4 @@
-import { it, expect, vi } from 'vitest'
+import { it, expect, vi, afterEach } from 'vitest'
 import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { SessionProvider } from '../SessionContext.jsx'
@@ -175,8 +175,10 @@ it('after a 409 on Post with the cleaned photo, shows the original and lets the 
   fireEvent.click(screen.getByRole('button', { name: 'Remove background' }))
   await waitFor(() => expect(api.post.mock.calls.filter((c) => c[0] === '/api/photos/a1/clean')).toHaveLength(2))
 })
+afterEach(() => { vi.unstubAllGlobals() })
 it('reads a sample photo for people with no photo at hand', async () => {
-  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, blob: async () => new Blob(['sample']) })
+  const fetchSpy = vi.fn(async () => ({ ok: true, headers: new Headers({ 'content-type': 'image/jpeg' }), blob: async () => new Blob(['sample'], { type: 'image/jpeg' }) }))
+  vi.stubGlobal('fetch', fetchSpy)
   api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(readOk)
   render()
   await waitFor(() => expect(screen.getByRole('button', { name: 'Use a sample photo' }).disabled).toBe(false))
@@ -185,15 +187,19 @@ it('reads a sample photo for people with no photo at hand', async () => {
   expect(fetchSpy).toHaveBeenCalledWith('/samples/canon-camera.jpg')
   expect(fingerprintFile.mock.calls[0][0].name).toBe('canon-camera.jpg'); expect(api.postForm.mock.calls[0][1].get('mode')).toBe('one')
   expect(screen.queryByRole('button', { name: 'Use a sample photo' })).toBeNull()
-  fetchSpy.mockRestore()
 })
-it('says so when the sample photo cannot be loaded', async () => {
-  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 404, blob: async () => new Blob([]) })
-  api.get.mockResolvedValueOnce(lists)
-  render()
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Use a sample photo' }).disabled).toBe(false))
-  fireEvent.click(screen.getByRole('button', { name: 'Use a sample photo' }))
-  expect(await screen.findByText('Something went wrong. Please try again.')).toBeTruthy()
-  expect(api.postForm).not.toHaveBeenCalled()
-  fetchSpy.mockRestore()
+it('says so when the sample photo cannot be loaded, or comes back as a web page', async () => {
+  for (const reply of [
+    { ok: false, status: 404, headers: new Headers({ 'content-type': 'text/html' }), blob: async () => new Blob([]) },
+    { ok: true, status: 200, headers: new Headers({ 'content-type': 'text/html' }), blob: async () => new Blob(['<html>']) },
+  ]) {
+    vi.stubGlobal('fetch', vi.fn(async () => reply))
+    api.get.mockResolvedValueOnce(lists)
+    const view = render()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Use a sample photo' }).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Use a sample photo' }))
+    expect(await screen.findByText("The sample photo couldn't be loaded. Please try again.")).toBeTruthy()
+    expect(api.postForm).not.toHaveBeenCalled()
+    view.unmount()
+  }
 })

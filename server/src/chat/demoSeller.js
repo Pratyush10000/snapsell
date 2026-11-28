@@ -1,4 +1,5 @@
 import { User } from '../auth/userModel.js'
+import { Listing } from '../listings/listingModel.js'
 import { SAMPLES_EMAIL } from '../seed/seedSamples.js'
 import { Conversation, Message } from './chatModels.js'
 
@@ -12,12 +13,16 @@ export const DEMO_REPLIES = [
 
 export function createDemoSeller({ deliver, log, schedule = setTimeout, delayMs = DEMO_REPLY_DELAY_MS }) {
   const waiting = new Set()
+  const repliesSent = (conversation) => Message.countDocuments({ conversation: conversation._id, sender: conversation.seller })
+  const listingLive = (conversation) => Listing.exists({ _id: conversation.listing, deletedAt: null })
 
-  async function reply(conversationId, index) {
+  async function reply(conversationId) {
     try {
       const conversation = await Conversation.findById(conversationId)
-      if (!conversation) return
-      await deliver(conversation, String(conversation.seller), DEMO_REPLIES[index])
+      if (!conversation || !(await listingLive(conversation))) return
+      const sent = await repliesSent(conversation)
+      if (sent >= DEMO_REPLIES.length) return
+      await deliver(conversation, String(conversation.seller), DEMO_REPLIES[sent])
     } catch {
       log('{"event":"demo_reply_failed"}')
     } finally {
@@ -31,12 +36,11 @@ export function createDemoSeller({ deliver, log, schedule = setTimeout, delayMs 
     waiting.add(key)
     try {
       const isDemo = await User.exists({ _id: conversation.seller, email: SAMPLES_EMAIL })
-      const sent = isDemo ? await Message.countDocuments({ conversation: conversation._id, sender: conversation.seller }) : DEMO_REPLIES.length
-      if (sent >= DEMO_REPLIES.length) {
+      if (!isDemo || !(await listingLive(conversation)) || (await repliesSent(conversation)) >= DEMO_REPLIES.length) {
         waiting.delete(key)
         return
       }
-      schedule(() => reply(conversation._id, sent), delayMs)
+      schedule(() => reply(conversation._id), delayMs)
     } catch {
       waiting.delete(key)
       log('{"event":"demo_reply_failed"}')
