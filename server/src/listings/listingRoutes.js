@@ -5,6 +5,7 @@ import { postLimiter, searchLimiter } from '../rateLimits.js'
 import { PhotoAnalysis } from '../photos/photoAnalysisModel.js'
 import { validatePostedFields, changedFields, EMPTY_FIELDS } from './listingRules.js'
 import { Listing } from './listingModel.js'
+import { closeUpCrop } from '../photos/closeUp.js'
 import { listingWords } from '../search/listingWords.js'
 import { parseQuery } from '../search/parseQuery.js'
 import { findListingIds } from '../search/findListings.js'
@@ -27,6 +28,12 @@ export function listingRoutes({ config, storage, log }) {
 
   function toPublic(listing) {
     const photo = listing.analysis?.photo
+    const crop = photo ? closeUpCrop(listing.photoBox, photo) : null
+    let photoUrls = null
+    if (photo) {
+      if (crop) photoUrls = storage.cropUrls(photo, crop)
+      else photoUrls = listing.cleanBackground ? storage.cleanUrls(photo) : storage.urls(photo)
+    }
     return {
       id: listing.id,
       title: listing.title,
@@ -36,7 +43,7 @@ export function listingRoutes({ config, storage, log }) {
       price: listing.price,
       sellerName: listing.seller?.name,
       sellerId: String(listing.seller?._id ?? listing.seller),
-      photo: photo ? (listing.cleanBackground ? storage.cleanUrls(photo) : storage.urls(photo)) : null,
+      photo: photoUrls,
       createdAt: listing.createdAt,
     }
   }
@@ -83,6 +90,43 @@ export function listingRoutes({ config, storage, log }) {
     }
   })
 
+  async function postItem(req, res, record) {
+    const index = req.body.item
+    const item = Number.isInteger(index) ? record.items[index] : null
+    if (!item) return res.status(400).json({ error: 'Please choose an item from this photo.' })
+    if (req.body.cleanBackground === true) {
+      return res.status(400).json({ error: 'Background removal works only for photos with one item.' })
+    }
+    const checked = validatePostedFields(req.body)
+    if (!checked.ok) return res.status(400).json({ error: 'Please fix the highlighted fields.', fields: checked.errors })
+
+    const changed = changedFields(item.answer ?? EMPTY_FIELDS, item.blankFields, checked.fields)
+    const keepAiWords = !item.blankFields.includes('category') && !changed.includes('category')
+    const crop = req.body.closeUp === true ? closeUpCrop(item.box, record.photo) : null
+    try {
+      const listing = await Listing.create({
+        ...checked.fields,
+        ...listingWords({ ...checked.fields, aiWords: keepAiWords ? item.searchWords ?? [] : [] }),
+        seller: req.userId,
+        analysis: record._id,
+        item: index,
+        photoBox: crop ? item.box : null,
+        cleanBackground: false,
+        aiSuggestion: {
+          answer: item.answer,
+          provider: record.provider,
+          blankFields: item.blankFields,
+          changedFields: changed,
+        },
+      })
+      await listing.populate([{ path: 'seller', select: 'name' }, { path: 'analysis', select: 'photo' }])
+      return res.status(201).json(toPublic(listing))
+    } catch (err) {
+      if (err.code === 11000) return res.status(409).json({ error: 'This item is already in a listing.' })
+      throw err
+    }
+  }
+
   router.post('/', loggedIn, postLimiter(), async (req, res, next) => {
     try {
       const { analysisId } = req.body ?? {}
@@ -93,6 +137,8 @@ export function listingRoutes({ config, storage, log }) {
       if (!['done', 'failed'].includes(record.status) || !record.photo) {
         return res.status(409).json({ error: 'Please upload the photo again.' })
       }
+
+      if (record.mode === 'many') return await postItem(req, res, record)
 
       const cleanBackground = req.body.cleanBackground === true
       if (cleanBackground && !record.cleanedAt) {
@@ -137,6 +183,8 @@ export function listingRoutes({ config, storage, log }) {
 
       listing.deletedAt = new Date()
       await listing.save()
+
+      if (await Listing.exists({ analysis: listing.analysis, deletedAt: null })) return res.status(204).end()
 
       const record = await PhotoAnalysis.findById(listing.analysis)
       if (record?.photo) {

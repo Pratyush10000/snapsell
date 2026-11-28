@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest'
 import request from 'supertest'
 import { PhotoAnalysis } from '../src/photos/photoAnalysisModel.js'
-import { makeTestApp, signUpSeller, JPEG, ANSWER, fp } from './helpers/testApp.js'
+import { makeTestApp, signUpSeller, JPEG, ANSWER, ITEMS_ANSWER, fp } from './helpers/testApp.js'
 import { startTestDb, clearTestDb, stopTestDb } from './helpers/testDb.js'
 beforeAll(startTestDb); afterEach(clearTestDb); afterAll(stopTestDb)
 const auth = (token) => ({ Authorization: `Bearer ${token}` })
@@ -10,6 +10,12 @@ const clean = (app, token, id) => request(app).post(`/api/photos/${id}/clean`).s
 const USED_UP = { error: 'Background removal is used up for today. You can still post with the original photo.' }
 
 describe('POST /api/photos/:analysisId/clean', () => {
+  it('refuses background removal for a photo with several items, and counts nothing', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ITEMS_ANSWER }] }); const { token } = await signUpSeller(t.app)
+    const { body: r } = await readPhoto(t.app, token).field('mode', 'many')
+    expect(await clean(t.app, token, r.analysisId)).toMatchObject({ status: 409, body: { error: 'Background removal works only for photos with one item.' } })
+    expect(t.cleanChecker.calls).toBe(0); expect((await PhotoAnalysis.findOne()).cleanups).toBe(0)
+  })
   it('cleans once, returns signed cleaned addresses, and a second call is free', async () => {
     const t = makeTestApp(); const { token } = await signUpSeller(t.app); const { body: r } = await readPhoto(t.app, token)
     const res = await clean(t.app, token, r.analysisId)

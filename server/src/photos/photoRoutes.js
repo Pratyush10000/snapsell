@@ -39,6 +39,8 @@ function cleanReplyFor(result) {
       return [404, { error: 'Photo not found. Please upload it again.' }]
     case 'needsUpload':
       return [409, { error: 'Please upload the photo again.' }]
+    case 'notAllowed':
+      return [409, { error: 'Background removal works only for photos with one item.' }]
     case 'limit':
       return [429, { error: 'Background removal is used up for today. You can still post with the original photo.' }]
     default:

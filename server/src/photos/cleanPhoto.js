@@ -14,6 +14,7 @@ export function createPhotoCleaner({ storage, checkCleanedPhoto, now, limits, ow
     if (!mongoose.isValidObjectId(analysisId)) return { type: 'notFound' }
     const rec = await PhotoAnalysis.findOne({ _id: analysisId, seller: sellerId })
     if (!rec) return { type: 'notFound' }
+    if (rec.mode === 'many') return { type: 'notAllowed' }
     if ((rec.status !== 'done' && rec.status !== 'failed') || !rec.photo) return { type: 'needsUpload' }
 
     const cleanPhoto = storage.cleanUrls(rec.photo)
