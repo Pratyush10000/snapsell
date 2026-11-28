@@ -7,6 +7,7 @@ import { createCleanChecker } from './photos/cleanCheck.js'
 import { listingRoutes } from './listings/listingRoutes.js'
 import { chatRoutes } from './chat/chatRoutes.js'
 import { CATEGORIES, CONDITIONS } from './listings/listingRules.js'
+import { visitorCheck } from './visitorCheck.js'
 
 export function createApp({ config, storage, aiRouter, countryOf, now = Date.now, checkCleanedPhoto = createCleanChecker(), chatHub = { sendToUser() {} }, log = (line) => console.log(line), schedule = setTimeout }) {
   const app = express()
@@ -16,6 +17,10 @@ export function createApp({ config, storage, aiRouter, countryOf, now = Date.now
 
   app.get('/api/health', (req, res) => {
     res.json({ ok: true })
+  })
+
+  app.get('/api/health/visitor', (req, res) => {
+    res.json(visitorCheck({ ip: req.ip, forwardedFor: req.get('x-forwarded-for'), cloudflareIp: req.get('cf-connecting-ip') }))
   })
 
   app.use('/api/auth', authLimiter(), authRoutes(config))
