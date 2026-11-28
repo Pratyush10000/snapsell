@@ -1,7 +1,9 @@
 import express from 'express'
 import bcrypt from 'bcrypt'
+import { randomBytes, randomInt } from 'node:crypto'
 import { User } from './userModel.js'
 import { signToken } from './tokens.js'
+import { demoLimiter } from '../rateLimits.js'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -50,6 +52,21 @@ export function authRoutes(config) {
       if (!user) return wrong()
       if (!(await bcrypt.compare(password, user.passwordHash))) return wrong()
       res.json(sessionFor(user))
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  router.post('/demo', demoLimiter(), async (req, res, next) => {
+    try {
+      const name = `Guest ${String(randomInt(0, 10000)).padStart(4, '0')}`
+      const email = `guest-${randomBytes(8).toString('hex')}@demo.snapsell.invalid`
+      const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), 10)
+      const user = await User.create({ name, email, passwordHash, isAdult: true, isGuest: true })
+      res.status(201).json({
+        token: signToken(String(user._id), config.jwtSecret, '24h'),
+        user: { id: String(user._id), name: user.name, guest: true },
+      })
     } catch (err) {
       next(err)
     }

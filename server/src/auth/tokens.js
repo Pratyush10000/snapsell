@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken'
 
-export function signToken(userId, secret) {
-  return jwt.sign({ sub: userId }, secret, { algorithm: 'HS256', expiresIn: '7d' })
+export function signToken(userId, secret, expiresIn = '7d') {
+  return jwt.sign({ sub: userId }, secret, { algorithm: 'HS256', expiresIn })
 }
 
 export function verifyToken(token, secret) {
