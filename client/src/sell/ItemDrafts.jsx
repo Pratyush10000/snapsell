@@ -61,7 +61,7 @@ function ItemCard({ analysisId, photo, draft, lists }) {
       <img src={wholePhoto ? photo.thumbUrl : closeUp.thumbUrl} alt={'Photo of item ' + (item + 1)} />
       {listingId ? (
         <>
-          <p>Posted.</p>
+          <p role="status">Posted.</p>
           <Link to={'/listings/' + listingId}>View listing</Link>
         </>
       ) : (

@@ -54,6 +54,15 @@ photoAnalysisSchema.index({ lastCleanedAt: 1 })
 export const PhotoAnalysis = mongoose.model('PhotoAnalysis', photoAnalysisSchema)
 
 export async function fillMissingModes() {
-  const result = await PhotoAnalysis.updateMany({ mode: { $exists: false } }, { $set: { mode: 'one' } })
-  return result.modifiedCount
+  const ids = await PhotoAnalysis.distinct('_id', { mode: { $exists: false } })
+  let filled = 0
+  for (const _id of ids) {
+    try {
+      const result = await PhotoAnalysis.updateOne({ _id }, { $set: { mode: 'one' } })
+      filled += result.modifiedCount
+    } catch (err) {
+      if (err.code !== 11000) throw err
+    }
+  }
+  return filled
 }

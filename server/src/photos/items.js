@@ -9,7 +9,7 @@ export function checkBox(value) {
   return [ymin, xmin, ymax, xmax]
 }
 
-export function checkItems(raw) {
+export function checkItems(raw, { keepBoxes = true } = {}) {
   if (!Array.isArray(raw?.items)) return []
   const kept = []
   for (const entry of raw.items) {
@@ -17,7 +17,7 @@ export function checkItems(raw) {
     if (typeof entry !== 'object' || entry === null) continue
     const { fields, blankFields } = checkAiAnswer(entry)
     if (blankFields.length === FIELDS.length) continue
-    kept.push({ answer: fields, blankFields, searchWords: cleanSearchWords(entry.searchWords), box: checkBox(entry.box_2d) })
+    kept.push({ answer: fields, blankFields, searchWords: cleanSearchWords(entry.searchWords), box: keepBoxes ? checkBox(entry.box_2d) : null })
   }
   return kept
 }

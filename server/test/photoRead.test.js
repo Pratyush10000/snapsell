@@ -198,6 +198,22 @@ describe('POST /api/photos/read with several items', () => {
     expect(many.body.analysisId).not.toBe(one.body.analysisId); expect(t.gemini.jobs).toEqual(['one', 'many'])
     expect(await PhotoAnalysis.countDocuments()).toBe(2)
   })
+  it('uses the whole photo for every item when Groq answered', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'error', status: 500 }], groqResults: [{ kind: 'answer', raw: ITEMS_ANSWER }] }); const { token } = await signUpSeller(t.app)
+    const res = await readMany(t.app, token)
+    expect(res.status).toBe(200); expect(res.body.provider).toBe('groq')
+    expect(res.body.items.map((i) => i.closeUp)).toEqual([null, null]); expect(res.body.items.map((i) => i.fields)).toEqual([ANSWER, BOTTLE])
+    const rec = await PhotoAnalysis.findOne(); expect(rec.items.map((i) => i.box)).toEqual([null, null])
+    const again = await readMany(t.app, token)
+    expect(again.body.items.map((i) => i.closeUp)).toEqual([null, null]); expect(t.groq.calls).toBe(1)
+  })
+  it('keeps a refused photo refused when the other mode is picked', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'blocked' }] }); const { token } = await signUpSeller(t.app)
+    expect((await read(t.app, token)).status).toBe(422)
+    const many = await readMany(t.app, token)
+    expect(many.status).toBe(422); expect(many.body).toEqual({ error: "This photo can't be used." })
+    expect(t.gemini.calls).toBe(1); expect(t.groq.calls).toBe(0); expect(await PhotoAnalysis.countDocuments()).toBe(1)
+  })
   it('refuses an unknown mode and a third text field', async () => {
     const t = makeTestApp(); const { token } = await signUpSeller(t.app)
     const bad = await read(t.app, token).field('mode', 'all')
@@ -272,6 +288,17 @@ describe('photo records from before several items', () => {
     const res = await read(t.app, token)
     expect(res.status).toBe(200); expect(res.body.analysisId).toBe(String(insertedId))
     expect(t.gemini.calls).toBe(0); expect(t.storage.uploads).toHaveLength(0); expect(await PhotoAnalysis.countDocuments()).toBe(1)
+  })
+  it('skips an old record that would clash, and still fills the rest', async () => {
+    const t = makeTestApp(); const { userId } = await signUpSeller(t.app)
+    const seller = new mongoose.Types.ObjectId(userId)
+    const old = (n) => ({ seller, fingerprint: fp(n), status: 'done', triedAt: new Date(t.clock.now()), tries: 1, photo: { publicId: 'fake/9', version: 1 }, answer: ANSWER, blankFields: [], searchWords: [], cleanups: 0 })
+    const a = (await PhotoAnalysis.collection.insertOne(old(1))).insertedId
+    await PhotoAnalysis.create({ seller, fingerprint: fp(1), mode: 'one', status: 'done', triedAt: new Date(t.clock.now()) })
+    const c = (await PhotoAnalysis.collection.insertOne(old(2))).insertedId
+    expect(await fillMissingModes()).toBe(1)
+    expect((await PhotoAnalysis.collection.findOne({ _id: c })).mode).toBe('one')
+    expect('mode' in (await PhotoAnalysis.collection.findOne({ _id: a }))).toBe(false)
   })
   it('allow one record per photo in each mode', async () => {
     const unique = (await PhotoAnalysis.collection.indexes()).filter((i) => i.unique)

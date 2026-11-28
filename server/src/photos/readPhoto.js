@@ -81,6 +81,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
   }
 
   async function read({ sellerId, fingerprint, jpeg, geminiAllowed, mode = 'one' }) {
+    if (await PhotoAnalysis.exists({ seller: sellerId, fingerprint, status: 'refused' })) return { type: 'refused' }
     let claimed = null
 
     for (let attempt = 1; attempt <= 2; attempt += 1) {
@@ -149,7 +150,7 @@ export function createPhotoReader({ storage, aiRouter, now, limits, ownerUserId,
 
     if (mode === 'many') {
       claimed.status = 'done'
-      claimed.items = checkItems(result.raw)
+      claimed.items = checkItems(result.raw, { keepBoxes: result.provider !== 'groq' })
       claimed.provider = result.provider
       await claimed.save()
       return await items(claimed)

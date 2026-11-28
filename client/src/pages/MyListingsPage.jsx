@@ -19,7 +19,7 @@ export default function MyListingsPage() {
 
   async function remove(id) {
     if (deletingId) return
-    if (!window.confirm('Delete this listing? Its photo will be removed.')) return
+    if (!window.confirm('Delete this listing? Its photo is removed too, unless another of your listings uses it.')) return
     setDeletingId(id)
     const result = await api.del('/api/listings/' + id)
     setDeletingId(null)

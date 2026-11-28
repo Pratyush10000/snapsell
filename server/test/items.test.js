@@ -10,6 +10,11 @@ it('cleans each item with the listing rules and keeps its box and search words',
     { answer: { ...LAMP_FIELDS, category: '', price: null }, blankFields: ['category', 'price'], searchWords: ['lamp', 'light'], box: [100, 200, 500, 600] },
   ])
 })
+it('drops every box when asked to', () => {
+  const [kept] = checkItems({ items: [LAMP] }, { keepBoxes: false }); const [normal] = checkItems({ items: [LAMP] })
+  expect(kept.box).toBeNull()
+  expect(kept).toEqual({ ...normal, box: null })
+})
 it('keeps the first 10 items, after skipping non-objects and items with nothing usable', () => {
   const lamps = Array.from({ length: 12 }, (_, n) => ({ ...LAMP, title: `Lamp ${n + 1}` }))
   const result = checkItems({ items: [null, 'lamp', 7, [], { title: '', price: 'x' }, ...lamps] })

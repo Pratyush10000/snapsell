@@ -9,13 +9,14 @@ const item = (i) => ({ id: `l${i}`, title: `Item ${i}`, price: 100, category: 'O
   sellerName: 'Asha', photo: { thumbUrl: `t${i}`, fullUrl: `f${i}` }, createdAt: '2026-11-27' })
 
 it('deletes a listing after confirming', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
   api.get.mockResolvedValueOnce({ ok: true, status: 200, data: { listings: [item(1)] } })
   api.del.mockResolvedValueOnce({ ok: true, status: 204, data: null })
   render(<MemoryRouter><MyListingsPage /></MemoryRouter>)
   fireEvent.click(await screen.findByRole('button', { name: 'Delete' }))
   await vi.waitFor(() => expect(screen.queryByText('Item 1')).toBeNull())
   expect(api.del).toHaveBeenCalledWith('/api/listings/l1')
+  expect(confirm).toHaveBeenCalledWith('Delete this listing? Its photo is removed too, unless another of your listings uses it.')
 })
 it('keeps the listing when not confirmed', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(false)
