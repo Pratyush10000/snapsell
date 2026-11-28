@@ -18,7 +18,6 @@ New measuring photos from Wikimedia Commons, all CC0 or public domain:
 - stand-mixer.jpg: https://commons.wikimedia.org/wiki/File:Old_Moulinex_mixer.jpg, CC0, by Prolete
 - adidas-football.jpg: https://commons.wikimedia.org/wiki/File:Adidas_soccer_ball_on_a_grass_pitch_(Unsplash).jpg, CC0, by Peter Glaser baraida
 - worn-football.jpg: https://commons.wikimedia.org/wiki/File:Football_on_fall_ground_(Unsplash).jpg, CC0, by C MA chancema
-- dumbbells.jpg: https://commons.wikimedia.org/wiki/File:Pair_of_8kg_dumbbells_(Unsplash).jpg, CC0, by Cyril Saulnier c_reel
 - vintage-pram.jpg: https://commons.wikimedia.org/wiki/File:Stroller_or_pram_pic1.JPG, CC0, by Alf van Beem
 - blue-teddy-bear.jpg: https://commons.wikimedia.org/wiki/File:Teddy_bear..blue.jpg, CC0, by JAYASHREESATHIYAMOORTHY
 - building-bricks.jpg: https://commons.wikimedia.org/wiki/File:Lego_WeDo_2.0_Bricks.jpg, CC0, by Klaus-Dieter Keller
