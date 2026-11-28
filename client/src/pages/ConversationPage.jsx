@@ -3,6 +3,14 @@ import { Link, useParams } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { useChat } from '../chat/ChatContext.jsx'
 
+const WARNING_TEXT = {
+  pay_first: 'Be careful: this asks you to pay before you see the item. Pay only when you meet and check it.',
+  otp: 'Be careful: never share an OTP or any code you receive, not even with a buyer or seller.',
+  upi_trick: 'Be careful: you never need a PIN, a QR scan or a "collect request" to receive money.',
+  off_app: 'Be careful: this moves the chat off SnapSell. Keep talking here, so there is a record.',
+  link: "Be careful: this message has a link. Don't open it or enter any details on it.",
+}
+
 const timeFormat = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
 
 function addOnce(list, message) {
@@ -130,6 +138,7 @@ export default function ConversationPage() {
     <section>
       <h1>Chat with {header.otherName}</h1>
       <p><Link to={'/listings/' + header.listing.id}>{header.listing.title}</Link></p>
+      <p className="safety-tip">Stay safe: meet in a public place, check the item, then pay. Never pay in advance or share an OTP.</p>
       {!header.listing.available && <p>This listing is no longer available.</p>}
       {error && <p role="alert">{error}</p>}
       {hasMore && (
@@ -143,6 +152,9 @@ export default function ConversationPage() {
             <span className="chat-text">{m.text}</span>
             {' · '}
             <time dateTime={m.createdAt}>{timeFormat.format(new Date(m.createdAt))}</time>
+            {!m.mine && (m.warnings ?? []).filter((code) => WARNING_TEXT[code]).map((code) => (
+              <p key={code} className="scam-warning">{WARNING_TEXT[code]}</p>
+            ))}
           </li>
         ))}
       </ul>

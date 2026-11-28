@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router'
 import { SessionProvider } from '../SessionContext.jsx'
 import { ChatProvider } from '../chat/ChatContext.jsx'
@@ -129,4 +129,25 @@ it('keeps a live message that arrives while the page is reloading', async () => 
   expect(await screen.findByText('Text 9')).toBeTruthy()
   await act(async () => { finishReload(ok({ messages: [msg(1)], hasMore: false })) })
   expect(screen.getByText('Text 9')).toBeTruthy(); expect(screen.getAllByText('Text 1')).toHaveLength(1)
+})
+
+const PAY = 'Be careful: this asks you to pay before you see the item. Pay only when you meet and check it.'
+const LINK = "Be careful: this message has a link. Don't open it or enter any details on it."
+const OTP = 'Be careful: never share an OTP or any code you receive, not even with a buyer or seller.'
+
+it('shows the safety tip', async () => {
+  show()
+  expect(await screen.findByText('Stay safe: meet in a public place, check the item, then pay. Never pay in advance or share an OTP.')).toBeTruthy()
+})
+it('shows warnings under a received message, not under my own or a clean one', async () => {
+  show({ pages: [ok({ messages: [{ ...msg(1), warnings: ['pay_first', 'link', 'unknown'] }, { ...msg(2, true), warnings: ['pay_first'] }, msg(3)], hasMore: false })] })
+  const first = (await screen.findByText('Text 1')).closest('li')
+  expect(within(first).getByText(PAY).className).toBe('scam-warning'); expect(within(first).getByText(LINK)).toBeTruthy()
+  expect(screen.getAllByText(PAY)).toHaveLength(1)
+  expect(screen.getByText('Text 3').closest('li').querySelector('.scam-warning')).toBeNull()
+})
+it('shows warnings on a live message', async () => {
+  const fire = show(); await screen.findByText('Text 1')
+  fire('message:new', { conversationId: 'c1', message: { ...msg(4), warnings: ['otp'] } })
+  expect(await screen.findByText(OTP)).toBeTruthy()
 })

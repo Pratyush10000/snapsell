@@ -177,6 +177,14 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Its limit.** It matches words; it doesn't understand items. In a mixed category like "Cycles & Vehicle Parts", a "Hero cycle" can still be compared with "Hero cycle brake parts". The line under the tag always says what it is based on, so a buyer can judge it.
 - **Interview question:** "Why the middle price and not the average?" One very cheap or very expensive listing drags an average a long way, but it barely moves the middle price.
 
+## Step 22: Scam warnings
+
+- **Word rules, not AI.** The server checks each chat message with a small list of word rules for the scams Indian second-hand sellers see most: paying an "advance" or "token amount" first (including "army officer" courier stories), asking for an OTP, UPI PIN or QR-code tricks, moving the chat to WhatsApp or a phone number, and links. No AI is called, so it is free and instant.
+- **Only the person at risk sees it.** The warning shows under the message for the person who received it. The sender never sees a warning on their own message, so a scammer can't learn which words to avoid.
+- **Worked out every time, never stored.** The warnings are worked out when messages are sent or loaded, so old messages get them too, and improving a rule fixes every past message. Message text still never appears in the logs.
+- **Every warning says what to do,** for example "Pay only when you meet and check it." Every conversation also starts with a fixed safety tip.
+- **Interview question:** "Why not block those messages?" Because word rules make mistakes: a real buyer might write "I'll pay the delivery charges". A warning protects people without stopping honest chats.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
