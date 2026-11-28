@@ -170,10 +170,11 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 
 ## Step 21: Fair price tag
 
-- **Similar listings.** Two listings are similar when they are in the same category and share name words from their titles (at least 2 when the title has 2 or more), not counting the category's own words. Listings by the same seller don't count, so nobody can push their own range. The 10 closest are used, and the database finds them with the same word index as search.
+- **Similar listings.** Two listings are similar when they are in the same category, at least one word of the item's title appears in the other listing's name words, and they share at least 2 name words (1 if the item has only one), not counting the category's own words. Name words are the title's words plus the AI's extra words from Step 18, kept when the seller kept the AI's category. Listings by the same seller don't count, so nobody can push their own range. The 10 closest are used, and the database finds them with the same word index as search.
 - **The middle price.** SnapSell sorts their prices and takes the middle one (the median). 20% or more below it is a "Good price", 25% or more above it is "Above usual", and anything between is a "Fair price". With 5 or more prices, the range shown leaves out the single cheapest and the single dearest.
 - **Too few? The AI's estimate.** With fewer than 3 similar listings, the tag compares with the price the AI guessed when the photo was read, and says so. That guess was saved then, so this feature never calls the AI. With neither, no tag shows.
 - **The seller sees it while pricing.** Under the price box, the Sell page shows the usual range or the AI's estimate, and "Buyers will see: …" changes as the seller types. The page asks the server only after the title or category stops changing for 0.6 seconds, never on every key, and it works out the label for the typed price itself.
+- **Its limit.** It matches words; it doesn't understand items. In a mixed category like "Cycles & Vehicle Parts", a "Hero cycle" can still be compared with "Hero cycle brake parts". The line under the tag always says what it is based on, so a buyer can judge it.
 - **Interview question:** "Why the middle price and not the average?" One very cheap or very expensive listing drags an average a long way, but it barely moves the middle price.
 
 ## Runbook: going live and keeping it up

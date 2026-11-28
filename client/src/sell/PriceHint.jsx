@@ -36,13 +36,13 @@ export default function PriceHint({ analysisId, item, title, category, price }) 
   if (!check) return null
   const { similar, estimate, bands } = check
   const showLabel = bands && /^\d+$/.test(price)
-  if (!similar && estimate === null && !showLabel) return null
+  if (!similar && estimate == null && !showLabel) return null
 
   let line = null
   if (similar) {
     const range = similar.low === similar.high ? formatPrice(similar.low) : formatPrice(similar.low) + '–' + formatPrice(similar.high)
     line = <p>Similar items here: {range} ({similar.count} listings).</p>
-  } else if (estimate !== null) {
+  } else if (estimate != null) {
     line = <p>Our AI's estimate: {formatPrice(estimate)}.</p>
   }
 

@@ -89,3 +89,7 @@ export function changedFields(aiFields, blankFields, postedFields) {
     (name) => !blankFields.includes(name) && !sameValue(name, aiFields[name], postedFields[name]),
   )
 }
+
+export function keepsAiWords({ blankFields, aiCategory, category }) {
+  return !blankFields.includes('category') && category === aiCategory
+}

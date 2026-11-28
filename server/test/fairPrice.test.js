@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach, afterAll } from 'vitest'
+import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest'
 import request from 'supertest'
 import mongoose from 'mongoose'
 import { Listing } from '../src/listings/listingModel.js'
@@ -23,6 +23,19 @@ describe('the price check on a listing', () => {
     const res = await request(t.app).get(`/api/listings/${target.id}`)
     expect(res.body.priceCheck).toEqual({ label: 'Above usual', basis: 'listings', count: 3, low: 1000, middle: 1200, high: 1400 })
     expect(JSON.stringify(res.body)).not.toMatch(/nameWords|"words"/)
+  })
+  it('still shows the listing when the price check fails', async () => {
+    const t = makeTestApp(); const target = await make('Wooden study table', 1500)
+    const spy = vi.spyOn(Listing, 'aggregate').mockRejectedValueOnce(new Error('boom'))
+    try {
+      const res = await request(t.app).get(`/api/listings/${target.id}`)
+      expect(res.status).toBe(200)
+      expect(res.body.title).toBe('Wooden study table')
+      expect(res.body.priceCheck).toBeNull()
+      expect(t.logs).toContain('{"event":"price_check_failed"}')
+    } finally {
+      spy.mockRestore()
+    }
   })
   it("falls back to the AI's estimate with fewer than 3 similar listings", async () => {
     const t = makeTestApp(); const target = await make('Wooden study table', 1500, { aiPrice: 2000 })

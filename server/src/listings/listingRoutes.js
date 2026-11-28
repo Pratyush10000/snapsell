@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import { requireAuth } from '../auth/requireAuth.js'
 import { postLimiter, searchLimiter } from '../rateLimits.js'
 import { PhotoAnalysis } from '../photos/photoAnalysisModel.js'
-import { validatePostedFields, changedFields, EMPTY_FIELDS } from './listingRules.js'
+import { validatePostedFields, changedFields, keepsAiWords, EMPTY_FIELDS } from './listingRules.js'
 import { Listing } from './listingModel.js'
 import { closeUpCrop } from '../photos/closeUp.js'
 import { listingWords } from '../search/listingWords.js'
@@ -110,7 +110,13 @@ export function listingRoutes({ config, storage, log }) {
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json(NOT_FOUND)
       const listing = await withRelations(Listing.findOne({ _id: req.params.id, deletedAt: null }))
       if (!listing) return res.status(404).json(NOT_FOUND)
-      res.json({ ...toPublic(listing), priceCheck: await listingPriceCheck(listing) })
+      let priceCheck = null
+      try {
+        priceCheck = await listingPriceCheck(listing)
+      } catch {
+        log(JSON.stringify({ event: 'price_check_failed' }))
+      }
+      res.json({ ...toPublic(listing), priceCheck })
     } catch (err) {
       next(err)
     }
@@ -127,7 +133,7 @@ export function listingRoutes({ config, storage, log }) {
     if (!checked.ok) return res.status(400).json({ error: 'Please fix the highlighted fields.', fields: checked.errors })
 
     const changed = changedFields(item.answer ?? EMPTY_FIELDS, item.blankFields, checked.fields)
-    const keepAiWords = !item.blankFields.includes('category') && !changed.includes('category')
+    const keepAiWords = keepsAiWords({ blankFields: item.blankFields, aiCategory: item.answer?.category, category: checked.fields.category })
     const crop = req.body.closeUp === true ? closeUpCrop(item.box, record.photo) : null
     try {
       const listing = await Listing.create({
@@ -176,7 +182,7 @@ export function listingRoutes({ config, storage, log }) {
 
       const aiAnswer = record.answer ?? EMPTY_FIELDS
       const changed = changedFields(aiAnswer, record.blankFields, checked.fields)
-      const keepAiWords = !record.blankFields.includes('category') && !changed.includes('category')
+      const keepAiWords = keepsAiWords({ blankFields: record.blankFields, aiCategory: aiAnswer.category, category: checked.fields.category })
       const listing = await Listing.create({
         ...checked.fields,
         ...listingWords({ ...checked.fields, aiWords: keepAiWords ? record.searchWords ?? [] : [] }),

@@ -55,7 +55,7 @@ export default function ListingPage() {
     <article>
       {listing.photo ? <img src={listing.photo.fullUrl} alt={listing.title} /> : <p>No photo</p>}
       <h1>{listing.title}</h1>
-      <p>{formatPrice(listing.price)}{priceCheck && <> <span className="price-tag">{priceCheck.label}</span></>}</p>
+      <p>{formatPrice(listing.price)}{priceCheck && <span className="price-tag">{priceCheck.label}</span>}</p>
       {priceCheck && <p>{basisLine(priceCheck)}</p>}
       <p>{listing.category}</p>
       <p>{listing.condition}</p>

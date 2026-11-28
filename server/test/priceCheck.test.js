@@ -12,7 +12,7 @@ const make = (title, price, { category = 'Furniture', seller = OTHER, deletedAt 
   title, description: 'Used.', category, condition: 'Good', price, seller, analysis: new mongoose.Types.ObjectId(), deletedAt,
   aiSuggestion: { answer: null, provider: 'gemini', blankFields: [], changedFields: [] },
   ...listingWords({ title, description: 'Used.', category, condition: 'Good' }) })
-const similar = (keyWords, extra = {}) => findSimilarPrices({ category: 'Furniture', keyWords, excludeSellerId: ME, ...extra })
+const similar = (keyWords, extra = {}) => findSimilarPrices({ category: 'Furniture', keyWords, titleKeyWords: keyWords, excludeSellerId: ME, ...extra })
 
 it("leaves out the category's own words", () => {
   expect(keyWordsOf({ nameWords: ['wooden', 'study', 'table', 'furniture', 'desk'], category: 'Furniture' })).toEqual(['wooden', 'study', 'table', 'desk'])
@@ -44,7 +44,7 @@ it('finds same-category listings that share enough key words, most shared first,
 })
 it('needs only one shared word when the item has one key word', async () => {
   await make('Dell laptop', 30000, { category: 'Electronics' })
-  expect(await findSimilarPrices({ category: 'Electronics', keyWords: ['laptop'], excludeSellerId: ME })).toEqual([30000])
+  expect(await findSimilarPrices({ category: 'Electronics', keyWords: ['laptop'], titleKeyWords: ['laptop'], excludeSellerId: ME })).toEqual([30000])
 })
 it("never matches on the category's own words", async () => {
   await make('Furniture', 500); await make('Old furniture', 700)
@@ -62,13 +62,28 @@ it('uses at most the 10 closest', async () => {
 })
 it('bases the bands on similar listings first, then on the estimate', async () => {
   for (const price of [1000, 1200, 1400]) await make('Study table', price)
-  expect(await priceReference({ category: 'Furniture', keyWords: ['study', 'table'], excludeSellerId: ME, estimate: 5000 })).toEqual({
+  expect(await priceReference({ category: 'Furniture', keyWords: ['study', 'table'], titleKeyWords: ['study', 'table'], excludeSellerId: ME, estimate: 5000 })).toEqual({
     similar: { count: 3, low: 1000, middle: 1200, high: 1400 }, estimate: 5000, bands: { goodAtMost: 960, aboveAtLeast: 1500 } })
-  expect(await priceReference({ category: 'Furniture', keyWords: ['sofa'], excludeSellerId: ME, estimate: 5000 })).toEqual({
+  expect(await priceReference({ category: 'Furniture', keyWords: ['sofa'], titleKeyWords: ['sofa'], excludeSellerId: ME, estimate: 5000 })).toEqual({
     similar: null, estimate: 5000, bands: { goodAtMost: 4000, aboveAtLeast: 6250 } })
 })
 it('ignores an estimate that is not a whole number of 0 or more', async () => {
   for (const estimate of [null, undefined, -1, 1.5, '900']) {
-    expect(await priceReference({ category: 'Furniture', keyWords: ['sofa'], excludeSellerId: ME, estimate })).toEqual({ similar: null, estimate: null, bands: null })
+    expect(await priceReference({ category: 'Furniture', keyWords: ['sofa'], titleKeyWords: ['sofa'], excludeSellerId: ME, estimate })).toEqual({ similar: null, estimate: null, bands: null })
   }
+})
+it("doesn't count a listing that matches only through AI words", async () => {
+  const title = 'Office chair'
+  await Listing.create({ title, description: 'Used.', category: 'Furniture', condition: 'Good', price: 500, seller: OTHER, analysis: new mongoose.Types.ObjectId(),
+    aiSuggestion: { answer: null, provider: 'gemini', blankFields: [], changedFields: [] },
+    ...listingWords({ title, description: 'Used.', category: 'Furniture', condition: 'Good', aiWords: ['computer chair', 'desk chair', 'work chair', 'office chair'] }) })
+  expect(await findSimilarPrices({ category: 'Furniture', titleKeyWords: ['wooden', 'study', 'table'],
+    keyWords: ['wooden', 'study', 'table', 'computer', 'desk', 'work', 'office'], excludeSellerId: ME })).toEqual([])
+})
+it('still finds a listing through an AI word that matches the title', async () => {
+  const title = 'Wooden wardrobe'
+  await Listing.create({ title, description: 'Used.', category: 'Furniture', condition: 'Good', price: 4000, seller: OTHER, analysis: new mongoose.Types.ObjectId(),
+    aiSuggestion: { answer: null, provider: 'gemini', blankFields: [], changedFields: [] },
+    ...listingWords({ title, description: 'Used.', category: 'Furniture', condition: 'Good', aiWords: ['almirah'] }) })
+  expect(await findSimilarPrices({ category: 'Furniture', titleKeyWords: ['almirah'], keyWords: ['almirah', 'wardrobe'], excludeSellerId: ME })).toEqual([4000])
 })
