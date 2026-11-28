@@ -142,6 +142,7 @@ it('shows the safety tip', async () => {
 it('shows warnings under a received message, not under my own or a clean one', async () => {
   show({ pages: [ok({ messages: [{ ...msg(1), warnings: ['pay_first', 'link', 'unknown'] }, { ...msg(2, true), warnings: ['pay_first'] }, msg(3)], hasMore: false })] })
   const first = (await screen.findByText('Text 1')).closest('li')
+  expect(first.querySelectorAll('.scam-warning')).toHaveLength(2)
   expect(within(first).getByText(PAY).className).toBe('scam-warning'); expect(within(first).getByText(LINK)).toBeTruthy()
   expect(screen.getAllByText(PAY)).toHaveLength(1)
   expect(screen.getByText('Text 3').closest('li').querySelector('.scam-warning')).toBeNull()

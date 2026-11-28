@@ -152,7 +152,7 @@ export default function ConversationPage() {
             <span className="chat-text">{m.text}</span>
             {' · '}
             <time dateTime={m.createdAt}>{timeFormat.format(new Date(m.createdAt))}</time>
-            {!m.mine && (m.warnings ?? []).filter((code) => WARNING_TEXT[code]).map((code) => (
+            {!m.mine && (m.warnings ?? []).filter((code) => Object.hasOwn(WARNING_TEXT, code)).map((code) => (
               <p key={code} className="scam-warning">{WARNING_TEXT[code]}</p>
             ))}
           </li>

@@ -109,15 +109,24 @@ describe('messages', () => {
     ])
     expect(t.logs).toContain('{"event":"chat_message"}'); expect(t.logs.join('\n')).not.toContain('still available')
   })
-  it('shows warnings to the receiver only', async () => {
+  it('shows warnings to the receiver only, and the advance warning to buyers only', async () => {
+    const t = makeTestApp(); const { seller, buyer, id } = await chat(t)
+    const res = await send(t.app, seller.token, id, 'Pay 500 advance first and WhatsApp me')
+    expect(res.body.message.warnings).toEqual([])
+    const [mineLive, theirsLive] = t.hub.sent.filter((s) => s.event === 'message:new')
+    expect(mineLive.data.message.warnings).toEqual([]); expect(theirsLive.data.message.warnings).toEqual(['pay_first', 'off_app'])
+    expect((await page(t.app, buyer.token, id)).body.messages[0].warnings).toEqual(['pay_first', 'off_app'])
+    expect((await page(t.app, seller.token, id)).body.messages[0].warnings).toEqual([])
+    expect(t.logs.join('\n')).not.toMatch(/pay_first|advance/)
+  })
+  it('does not show the advance warning to a seller', async () => {
     const t = makeTestApp(); const { seller, buyer, id } = await chat(t)
     const res = await send(t.app, buyer.token, id, 'Pay 500 advance first and WhatsApp me')
     expect(res.body.message.warnings).toEqual([])
     const [mineLive, theirsLive] = t.hub.sent.filter((s) => s.event === 'message:new')
-    expect(mineLive.data.message.warnings).toEqual([]); expect(theirsLive.data.message.warnings).toEqual(['pay_first', 'off_app'])
-    expect((await page(t.app, seller.token, id)).body.messages[0].warnings).toEqual(['pay_first', 'off_app'])
+    expect(mineLive.data.message.warnings).toEqual([]); expect(theirsLive.data.message.warnings).toEqual(['off_app'])
+    expect((await page(t.app, seller.token, id)).body.messages[0].warnings).toEqual(['off_app'])
     expect((await page(t.app, buyer.token, id)).body.messages[0].warnings).toEqual([])
-    expect(t.logs.join('\n')).not.toMatch(/pay_first|advance/)
   })
   it('checks the message text', async () => {
     const t = makeTestApp(); const { buyer, id } = await chat(t)

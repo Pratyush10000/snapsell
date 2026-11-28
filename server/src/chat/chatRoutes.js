@@ -21,12 +21,14 @@ export async function unreadTotal(userId) {
   return (buyerSide[0]?.total ?? 0) + (sellerSide[0]?.total ?? 0)
 }
 
-const shapeMessage = (m, me) => ({
+const warningsFor = (text, viewerIsBuyer) => scamWarnings(text).filter((code) => viewerIsBuyer || code !== 'pay_first')
+
+const shapeMessage = (m, me, viewerIsBuyer) => ({
   id: m.id,
   text: m.text,
   mine: String(m.sender) === me,
   createdAt: m.createdAt.toISOString(),
-  warnings: String(m.sender) === me ? [] : scamWarnings(m.text),
+  warnings: String(m.sender) === me ? [] : warningsFor(m.text, viewerIsBuyer),
 })
 
 export async function findMine(id, me) {
@@ -104,7 +106,7 @@ export function chatRoutes({ config, hub, log, now }) {
       if (typeof before === 'string' && mongoose.isValidObjectId(before)) query._id = { $lt: before }
       const rows = await Message.find(query).sort({ _id: -1 }).limit(PAGE_SIZE + 1)
       const hasMore = rows.length > PAGE_SIZE
-      const messages = rows.slice(0, PAGE_SIZE).reverse().map((m) => shapeMessage(m, req.userId))
+      const messages = rows.slice(0, PAGE_SIZE).reverse().map((m) => shapeMessage(m, req.userId, String(found.buyer) === req.userId))
       res.json({ messages, hasMore })
     } catch (err) {
       next(err)
@@ -128,10 +130,10 @@ export function chatRoutes({ config, hub, log, now }) {
         { $set: { lastMessageAt: at, lastMessageText: text.slice(0, 100) }, $inc: { [isBuyer ? 'sellerUnread' : 'buyerUnread']: 1 } },
       )
       log('{"event":"chat_message"}')
-      const message = shapeMessage(saved, me)
+      const message = shapeMessage(saved, me, isBuyer)
       try {
         hub.sendToUser(me, 'message:new', { conversationId: found.id, message })
-        hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false, warnings: scamWarnings(text) } })
+        hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false, warnings: warningsFor(text, !isBuyer) } })
         hub.sendToUser(other, 'unread', { count: await unreadTotal(other) })
       } catch {
         log('{"event":"chat_push_failed"}')
