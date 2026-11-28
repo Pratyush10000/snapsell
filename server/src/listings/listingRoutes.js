@@ -9,6 +9,7 @@ import { closeUpCrop } from '../photos/closeUp.js'
 import { listingWords } from '../search/listingWords.js'
 import { parseQuery } from '../search/parseQuery.js'
 import { findListingIds } from '../search/findListings.js'
+import { listingPriceCheck, draftPriceCheck } from './priceCheck.js'
 
 const PAGE_SIZE = 20
 const NOT_FOUND = { error: 'Listing not found.' }
@@ -79,12 +80,37 @@ export function listingRoutes({ config, storage, log }) {
     }
   })
 
+  router.get('/price-check', loggedIn, searchLimiter(), async (req, res, next) => {
+    try {
+      const text = (value) => (typeof value === 'string' ? value : '')
+      const { analysisId, item } = req.query
+      const record = mongoose.isValidObjectId(analysisId)
+        ? await PhotoAnalysis.findOne({ _id: analysisId, seller: req.userId })
+        : null
+      if (!record) return res.status(404).json({ error: 'Photo not found. Please upload it again.' })
+      let index = null
+      if (record.mode === 'many') {
+        index = typeof item === 'string' && /^\d+$/.test(item) ? Number(item) : -1
+        if (!record.items[index]) return res.status(400).json({ error: 'Please choose an item from this photo.' })
+      }
+      res.json(await draftPriceCheck({
+        record,
+        item: index,
+        title: text(req.query.title),
+        category: text(req.query.category),
+        sellerId: req.userId,
+      }))
+    } catch (err) {
+      next(err)
+    }
+  })
+
   router.get('/:id', async (req, res, next) => {
     try {
       if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json(NOT_FOUND)
       const listing = await withRelations(Listing.findOne({ _id: req.params.id, deletedAt: null }))
       if (!listing) return res.status(404).json(NOT_FOUND)
-      res.json(toPublic(listing))
+      res.json({ ...toPublic(listing), priceCheck: await listingPriceCheck(listing) })
     } catch (err) {
       next(err)
     }

@@ -1,6 +1,8 @@
 import mongoose from 'mongoose'
 import { Listing } from './listingModel.js'
 import { wordsOf } from '../search/words.js'
+import { listingWords } from '../search/listingWords.js'
+import { CATEGORIES } from './listingRules.js'
 
 const MIN_PRICES = 3
 const TRIM_AT = 5
@@ -54,4 +56,32 @@ export async function priceReference({ category, keyWords, excludeListingId = nu
   const cleanEstimate = Number.isInteger(estimate) && estimate >= 0 ? estimate : null
   const similar = summarizePrices(await findSimilarPrices({ category, keyWords, excludeListingId, excludeSellerId }))
   return { similar, estimate: cleanEstimate, bands: priceBands(similar ? similar.middle : cleanEstimate) }
+}
+
+export async function listingPriceCheck(listing) {
+  const estimate = listing.aiSuggestion?.answer?.price
+  const sellerId = listing.populated('seller') ?? listing.seller?._id ?? listing.seller
+  const { similar, bands } = await priceReference({
+    category: listing.category,
+    keyWords: keyWordsOf(listing),
+    excludeListingId: listing._id,
+    excludeSellerId: sellerId,
+    estimate,
+  })
+  const label = priceLabel(listing.price, bands)
+  if (!label) return null
+  if (similar) return { label, basis: 'listings', count: similar.count, low: similar.low, middle: similar.middle, high: similar.high }
+  return { label, basis: 'ai', estimate }
+}
+
+export async function draftPriceCheck({ record, item, title, category, sellerId }) {
+  const source = record.mode === 'many' ? record.items[item] : record
+  const aiWords = !source.blankFields?.includes('category') && category === source.answer?.category ? source.searchWords ?? [] : []
+  const keyWords = CATEGORIES.includes(category)
+    ? keyWordsOf({
+        nameWords: listingWords({ title: title.slice(0, 80), description: '', category, condition: '', aiWords }).nameWords,
+        category,
+      })
+    : []
+  return priceReference({ category, keyWords, excludeSellerId: sellerId, estimate: source.answer?.price })
 }
