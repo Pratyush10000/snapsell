@@ -12,6 +12,7 @@ import { createCloudinaryStorage } from './storage/cloudinaryStorage.js'
 import { createCountryLookup } from './geo/country.js'
 import { createChatHub } from './chat/chatHub.js'
 import { runGuestCleanup } from './auth/removeOldGuests.js'
+import { runSampleSeed } from './seed/seedSamples.js'
 
 const config = loadConfig(process.env)
 await connectDb(config.mongoUri)
@@ -25,6 +26,7 @@ const groq = config.aiMode === 'real' ? createGroqReader(config.groq) : createFa
 const aiRouter = createAiRouter({ gemini, groq, now: Date.now, log })
 const storage = createCloudinaryStorage(config.cloudinary)
 await runGuestCleanup({ now: Date.now, storage, log })
+await runSampleSeed({ storage, now: Date.now, log })
 setInterval(() => runGuestCleanup({ now: Date.now, storage, log }), 60 * 60 * 1000).unref()
 const countryOf = createCountryLookup({ isProduction: config.isProduction })
 

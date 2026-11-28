@@ -186,6 +186,14 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Its limit.** It matches words, not meaning. Misspellings it doesn't know slip through, and a price range like "60000-70000" can look like a phone number. Some harmless phrases ("thanks in advance", "no advance, cash on pickup") are cleared first, so they don't warn.
 - **Interview question:** "Why not block those messages?" Because word rules make mistakes: a real buyer might write "I'll pay the delivery charges". A warning protects people without stopping honest chats.
 
+## Step 23: Try demo
+
+- **A new guest for every tap.** The "Try demo" button makes a fresh guest account each time, with a made-up name like "Guest 4821" and a password nobody knows. Nobody can log in to it by email, and every visitor gets a clean start.
+- **24 hours, then gone.** A guest's login token lasts 24 hours. The server checks every hour and removes guests older than that, with their listings, photos, chats and messages. A banner tells guests this.
+- **A rate limit.** One address can make only 10 guests an hour, so nobody can fill the free database by tapping the button again and again.
+- **15 sample listings.** When the server starts and they are missing, it adds 15 listings under a "SnapSell Samples" seller, so a demo is never empty. The photos are CC0 or public domain, with credits in `server/seed/CREDITS.md`. They have no AI answer, because no AI is called for them. Three are study tables, so a guest who sells a study table sees a price range.
+- **Interview question:** "Why make a new guest for every visitor instead of one demo account?" With one shared account, everyone would see each other's private chats, and nobody could clean up safely. With one guest each, chats stay private and the whole guest can be removed after 24 hours.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
@@ -377,3 +385,5 @@ The live demo is on free plans. It sleeps after 15 minutes without visitors, and
 When an update changes both the server and the website, let the Render deploy finish (open `/api/health`) before the Vercel deploy goes out. A new website talking to an old server can fail.
 
 Going back to an older version after shelf listings exist only works one way: the older server can't rebuild its old database indexes, so it won't start. Fix forward instead.
+
+The sample listings are added automatically the first time the server starts against a database that doesn't have them. Deleting them is safe; restarting the server adds them back.
