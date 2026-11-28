@@ -4,7 +4,7 @@
 
 [![Tests](https://github.com/Pratyush10000/snapsell/actions/workflows/tests.yml/badge.svg)](https://github.com/Pratyush10000/snapsell/actions/workflows/tests.yml)
 
-**Live demo:** _link coming soon_. Tap **Try demo**; no sign-up is needed.
+**Live demo:** [snapsell-eight.vercel.app](https://snapsell-eight.vercel.app). Tap **Try demo**; no sign-up is needed. If nobody has visited for a while, the first visit takes about a minute while the free server wakes up.
 
 ![The SnapSell home page](docs/screenshots/home.jpg)
 
