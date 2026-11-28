@@ -188,11 +188,12 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 
 ## Step 23: Try demo
 
-- **A new guest for every tap.** The "Try demo" button makes a fresh guest account each time, with a made-up name like "Guest 4821" and a password nobody knows. Nobody can log in to it by email, and every visitor gets a clean start.
-- **24 hours, then gone.** A guest's login token lasts 24 hours. The server checks every hour and removes guests older than that, with their listings, photos, chats and messages. A banner tells guests this.
+- **A new guest for every tap.** The "Try demo" button makes a fresh guest account each time, with a made-up name like "Guest 4821" and a password nobody knows, so nobody can log in to it and every visitor gets a clean start. Its email ends in `.invalid`, which sign-up refuses, so nobody can take a guest's address. A small line under the button says that tapping it confirms you're 18 or older.
+- **Removed in two steps.** A guest's login token lasts 24 hours. Just after each start, once the site is already answering, and then every hour, the server empties guests made more than 24 hours and 5 minutes ago, so their token has surely run out: their photos, listings, chats and messages go. Their photo records stay, emptied, for one more day, because the daily limits add up the tries and cleanups saved on them; deleting them at once would give that day's allowance back. After 48 hours the records and the guest go too. A banner tells guests this, and how to try chat.
 - **A rate limit.** One address can make only 10 guests an hour, so nobody can fill the free database by tapping the button again and again.
-- **15 sample listings.** When the server starts and they are missing, it adds 15 listings under a "SnapSell Samples" seller, so a demo is never empty. The photos are CC0 or public domain, with credits in `server/seed/CREDITS.md`. They have no AI answer, because no AI is called for them. Three are study tables, so a guest who sells a study table sees a price range.
-- **Interview question:** "Why make a new guest for every visitor instead of one demo account?" With one shared account, everyone would see each other's private chats, and nobody could clean up safely. With one guest each, chats stay private and the whole guest can be removed after 24 hours.
+- **15 sample listings, kept up to date.** Every time the server starts, it adds any missing samples under a "SnapSell Samples" seller and updates the others to match `server/seed/samples.json`, so a demo is never empty. Each sample has a few words buyers type, like "desk" for the study tables, so search finds them. The photos are CC0 or public domain, with credits in `server/seed/CREDITS.md`. No AI is called for them, so they have no AI answer and use none of the daily AI limit. Three are study tables, so a guest who sells a study table sees a price range.
+- **Its limit.** One visitor can still use the day's whole AI allowance by making about 6 guests, just as with sign-ups, and the 10-an-hour count starts again whenever the server restarts.
+- **Interview question:** "Why make a new guest for every visitor instead of one demo account?" With one shared account, everyone would see each other's private chats, and nobody could clean up safely. With one guest each, chats stay private and everything a guest adds can be removed after a day.
 
 ## Runbook: going live and keeping it up
 
@@ -338,6 +339,12 @@ What the error lines in the log mean:
 | `{"event":"photo_clean",...,"result":"failed","status":401}` | A signature or strict-setting problem. |
 | `{"event":"photo_clean",...,"result":"failed","status":400}` or `404` | The named transformations are missing. Run `npm run setup:clean-photos` in `server/`. |
 | `{"event":"photo_clean",...,"result":"failed","status":null}` | Cloudinary took longer than 30 s or didn't answer. |
+| `{"event":"guests_removed","count":...}` | Normal. The cleanup emptied `count` guests whose 24 hours were up: their photos, listings and chats are gone. |
+| `{"event":"guest_photo_remove_failed"}` | A guest's photo could not be removed from Cloudinary. That guest is left as it was and tried again in an hour. If it keeps showing, check the Cloudinary keys. |
+| `{"event":"guest_cleanup_failed"}` | The cleanup hit an error, for one guest or for the whole run. Other guests carry on, and it tries again in an hour. |
+| `{"event":"samples_seeded","created":...,"updated":...}` | Normal. At start-up, `created` sample listings were added and `updated` ones were changed to match `server/seed/samples.json`. |
+| `{"event":"samples_upload_failed","count":...}` | `count` sample photos could not be uploaded, so those samples are missing for now. The next start tries again. |
+| `{"event":"samples_seed_failed"}` | Adding the samples failed, usually because of the database. The site still works, and the next start tries again. |
 
 ### L. Cold-start check
 
@@ -386,4 +393,4 @@ When an update changes both the server and the website, let the Render deploy fi
 
 Going back to an older version after shelf listings exist only works one way: the older server can't rebuild its old database indexes, so it won't start. Fix forward instead.
 
-The sample listings are added automatically the first time the server starts against a database that doesn't have them. Deleting them is safe; restarting the server adds them back.
+The sample listings are added, and kept in step with server/seed/samples.json, every time the server starts. Deleting a sample listing is safe; the next start adds it back.
