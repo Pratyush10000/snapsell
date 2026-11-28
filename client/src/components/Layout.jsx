@@ -53,7 +53,7 @@ export default function Layout({ children }) {
           <div className="guest-banner-inner">
             <span>You're using a guest account. Everything you add is removed after 24 hours.</span>{' '}
             <Link to="/signup">Sign up</Link>
-            <p>To try chat, open a private window and tap Try demo again. Guest listings aren't moved to a new account.</p>
+            <p>To try chat, message any listing from SnapSell Samples: its demo seller replies automatically. Guest listings aren't moved to a new account.</p>
           </div>
         </div>
       )}

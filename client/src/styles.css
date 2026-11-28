@@ -719,6 +719,37 @@ input[type='checkbox'] {
   padding: 0 26px;
 }
 
+.search-form:has(+ .search-examples) {
+  margin-bottom: 14px;
+}
+
+.search-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 32px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.search-examples a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--wash);
+  border-radius: 999px;
+}
+
+.search-examples a:hover {
+  color: var(--blue-dark);
+  background: var(--blue-tint);
+}
+
 .list-head {
   display: flex;
   flex-wrap: wrap;
@@ -1067,6 +1098,15 @@ input[type='checkbox'] {
   margin: 10px 0 0;
   font-size: 14px;
   color: var(--muted);
+}
+
+.photo-sample {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-top: 16px;
+  font-weight: 600;
 }
 
 .sell-status {

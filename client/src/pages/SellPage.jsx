@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { fingerprintFile } from '../photo/fingerprint.js'
 import { shrinkToJpeg, UnreadablePhotoError } from '../photo/shrink.js'
+import { loadSamplePhoto } from '../photo/samplePhoto.js'
 import ListingFields from '../sell/ListingFields.jsx'
 import PriceHint from '../sell/PriceHint.jsx'
 import ItemDrafts from '../sell/ItemDrafts.jsx'
@@ -69,13 +70,22 @@ export default function SellPage() {
     clearPage()
   }
 
-  async function handleFile(event) {
+  function handleFile(event) {
     const file = event.target.files[0]
     event.target.value = ''
     if (!file) return
+    readPhoto(async () => file)
+  }
+
+  function handleSample() {
+    readPhoto(() => loadSamplePhoto(mode))
+  }
+
+  async function readPhoto(getFile) {
     setReading(true)
     clearPage()
     try {
+      const file = await getFile()
       const fingerprint = await fingerprintFile(file)
       const photo = await shrinkToJpeg(file)
       const formData = new FormData()
@@ -192,7 +202,15 @@ export default function SellPage() {
         <input id="photo" className="photo-input" type="file" accept="image/*" disabled={reading || !lists} onChange={handleFile} />
         <label htmlFor="photo" className="photo-drop"><CameraIcon />Choose a photo</label>
       </div>
-      {!photo && <p className="photo-hint">A clear, bright photo of the whole item works best.</p>}
+      {!photo && (
+        <>
+          <p className="photo-hint">A clear, bright photo of the whole item works best.</p>
+          <p className="photo-sample">
+            No photo at hand?
+            <button type="button" onClick={handleSample} disabled={reading || !lists}>Use a sample photo</button>
+          </p>
+        </>
+      )}
       <div className="sell-status">
         {listsError && (
           <p role="alert">{listsError} <button type="button" onClick={loadLists}>Try again</button></p>

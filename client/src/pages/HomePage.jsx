@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { formatPrice } from '../formatPrice.js'
 import ListingCard from '../components/ListingCard.jsx'
@@ -14,6 +14,8 @@ function understoodLine(understood) {
   if (understood.cheapestFirst) parts.push('cheapest first')
   return parts.join(' · ')
 }
+
+const EXAMPLE_SEARCHES = ['cheap study table', 'cycle under 5000', 'gym']
 
 function HeroExample() {
   return (
@@ -125,6 +127,14 @@ export default function HomePage() {
           placeholder="Try: cheap study table, chair under 1000" />
         <button type="submit" className="button-primary">Search</button>
       </form>
+      {!q && (
+        <p className="search-examples">
+          Try:
+          {EXAMPLE_SEARCHES.map((example) => (
+            <Link key={example} to={'/?q=' + encodeURIComponent(example)}>{example}</Link>
+          ))}
+        </p>
+      )}
       <div className="list-head">
         <Heading className="list-title">{q ? 'Search results' : 'Latest listings'}</Heading>
         {q && page > 0 && (
