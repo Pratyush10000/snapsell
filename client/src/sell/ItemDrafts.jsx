@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import ListingFields from './ListingFields.jsx'
+import PriceHint from './PriceHint.jsx'
 
 function ItemCard({ analysisId, photo, draft, lists }) {
   const { item, fields, closeUp } = draft
@@ -75,6 +76,7 @@ function ItemCard({ analysisId, photo, draft, lists }) {
             <p>This item uses the whole photo.</p>
           )}
           <ListingFields form={form} lists={lists} fieldErrors={fieldErrors} onChange={change} idSuffix={'-' + item} />
+          <PriceHint analysisId={analysisId} item={item} title={form.title} category={form.category} price={form.price} />
           {error && <p role="alert">{error}</p>}
           <button type="submit" disabled={posting}>Post this item</button>
         </form>

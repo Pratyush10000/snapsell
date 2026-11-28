@@ -126,3 +126,19 @@ it('ignores a late post reply after another photo is read', async () => {
   finish({ ok: true, status: 201, data: { id: 'l7' } }); await new Promise((r) => setTimeout(r, 0))
   expect(screen.queryByText('Posted.')).toBeNull(); expect(within(card(1)).getByLabelText('Title')).toBeTruthy()
 })
+
+const hintFor = (path) => ({ ok: true, status: 200, data: { similar: null, estimate: path.includes('item=1') ? 250 : 1500, bands: null } })
+
+it('shows a price hint under the one-item form and on every item card', async () => {
+  api.get.mockImplementation((path) => Promise.resolve(path === '/api/lists' ? lists : hintFor(path)))
+  api.postForm.mockResolvedValueOnce({ ok: true, status: 200, data: { analysisId: 'a1', fields: ANSWER, blankFields: [], provider: 'gemini', photo: { thumbUrl: 't', fullUrl: 'f' }, message: null } })
+  api.postForm.mockResolvedValueOnce(readMany([draft(0, ANSWER), draft(1, BOTTLE)]))
+  render()
+  await choosePhoto()
+  expect(await screen.findByText("Our AI's estimate: ₹1,500.", {}, { timeout: 2000 })).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('Several items (a shelf or a room)')); await choosePhoto()
+  await screen.findByRole('group', { name: 'Item 1' })
+  expect(await within(card(1)).findByText("Our AI's estimate: ₹1,500.", {}, { timeout: 2000 })).toBeTruthy()
+  expect(await within(card(2)).findByText("Our AI's estimate: ₹250.", {}, { timeout: 2000 })).toBeTruthy()
+  api.get.mockReset()
+})

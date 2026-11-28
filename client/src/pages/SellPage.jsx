@@ -4,6 +4,7 @@ import { api, errorMessage } from '../api.js'
 import { fingerprintFile } from '../photo/fingerprint.js'
 import { shrinkToJpeg, UnreadablePhotoError } from '../photo/shrink.js'
 import ListingFields from '../sell/ListingFields.jsx'
+import PriceHint from '../sell/PriceHint.jsx'
 import ItemDrafts from '../sell/ItemDrafts.jsx'
 
 export default function SellPage() {
@@ -207,6 +208,7 @@ export default function SellPage() {
         <form onSubmit={handleSubmit}>
           {notice && <p>{notice}</p>}
           <ListingFields form={form} lists={lists} fieldErrors={fieldErrors} onChange={change} />
+          <PriceHint analysisId={analysisId} title={form.title} category={form.category} price={form.price} />
           {postError && <p role="alert">{postError}</p>}
           <button type="submit" disabled={posting || cleaning}>Post listing</button>
         </form>

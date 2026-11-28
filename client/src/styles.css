@@ -31,3 +31,13 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
   background: #e8f1ff;
   font-size: 0.85rem;
 }
+
+.price-hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.85rem;
+  color: #444;
+}
+
+.price-hint p {
+  margin: 0.15rem 0;
+}
