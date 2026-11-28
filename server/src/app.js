@@ -17,7 +17,7 @@ export function createApp({ config, storage, aiRouter, countryOf, now = Date.now
   app.use(express.json({ limit: '20kb' }))
 
   app.get('/api/health', (req, res) => {
-    res.json({ ok: true })
+    res.json({ ok: true, commit: config.commit || null })
   })
 
   app.get('/api/health/visitor', (req, res) => {

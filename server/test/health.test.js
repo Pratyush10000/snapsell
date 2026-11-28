@@ -5,7 +5,11 @@ import { testConfig } from './helpers/testConfig.js'
 
 it('answers the health check', async () => {
   const res = await request(createApp({ config: testConfig() })).get('/api/health')
-  expect(res.status).toBe(200); expect(res.body).toEqual({ ok: true })
+  expect(res.status).toBe(200); expect(res.body).toEqual({ ok: true, commit: null })
+})
+it('says which commit is running on Render', async () => {
+  const res = await request(createApp({ config: testConfig({ RENDER_GIT_COMMIT: 'fd9b012e0c1a2b3c4d5e6f708192a3b4c5d6e7f8' }) })).get('/api/health')
+  expect(res.body).toEqual({ ok: true, commit: 'fd9b012' })
 })
 const visitor = (app, xff, cf) => {
   const r = request(app).get('/api/health/visitor')

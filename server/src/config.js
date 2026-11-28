@@ -43,6 +43,7 @@ export function loadConfig(env) {
   return {
     nodeEnv: env.NODE_ENV || 'development',
     isProduction,
+    commit: (env.RENDER_GIT_COMMIT ?? '').trim().slice(0, 7),
     port: Number(env.PORT) || 3000,
     mongoUri: env.MONGODB_URI || '',
     jwtSecret: env.JWT_SECRET,
