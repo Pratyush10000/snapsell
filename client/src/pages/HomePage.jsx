@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { formatPrice } from '../formatPrice.js'
 import ListingCard from '../components/ListingCard.jsx'
+import TryDemoButton from '../components/TryDemoButton.jsx'
+import { useSession } from '../SessionContext.jsx'
 
 function understoodLine(understood) {
   const parts = [understood.words.length > 0 ? `Results for "${understood.words.join(' ')}"` : 'All listings']
@@ -13,6 +15,7 @@ function understoodLine(understood) {
 
 export default function HomePage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const loggedIn = Boolean(useSession()?.session)
   const q = (searchParams.get('q') ?? '').trim()
   const [text, setText] = useState(q)
   const [listings, setListings] = useState([])
@@ -73,6 +76,12 @@ export default function HomePage() {
   return (
     <section>
       <h1>SnapSell</h1>
+      {!loggedIn && (
+        <div className="demo-box">
+          <TryDemoButton />
+          <p>No sign-up needed. A guest account is made for you.</p>
+        </div>
+      )}
       <form role="search" className="search-form" onSubmit={submit}>
         <label htmlFor="home-search">Search</label>
         <input id="home-search" type="search" value={text} onChange={(event) => setText(event.target.value)}

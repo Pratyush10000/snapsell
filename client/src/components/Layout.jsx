@@ -31,6 +31,12 @@ export default function Layout({ children }) {
           </>
         )}
       </nav>
+      {session?.user?.guest && (
+        <div className="guest-banner">
+          <span>You're using a guest account. Everything you add is removed after 24 hours.</span>{' '}
+          <Link to="/signup">Sign up</Link>
+        </div>
+      )}
       <main className="page">{children}</main>
       <footer className="footer">
         This product includes GeoLite2 Data created by MaxMind, available from{' '}
