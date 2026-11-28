@@ -1,3 +1,5 @@
+import { dbNameFromUri } from './db.js'
+
 const requiredInProduction = [
   'MONGODB_URI',
   'JWT_SECRET',
@@ -26,6 +28,9 @@ export function loadConfig(env) {
     if (env.AI_MODE !== 'real') throw new Error('AI_MODE must be "real" in production')
     for (const name of requiredInProduction) {
       if (!env[name]) throw new Error(`${name} is missing`)
+    }
+    if (dbNameFromUri(env.MONGODB_URI.trim()) !== 'snapsell') {
+      throw new Error('MONGODB_URI must use the database "snapsell" in production')
     }
     if (env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be at least 32 characters in production')
   }

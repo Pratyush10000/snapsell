@@ -20,6 +20,20 @@ describe('loadConfig', () => {
   })
   it('wants a JWT secret of at least 32 characters in production', () =>
     expect(() => loadConfig({ ...live, JWT_SECRET: 'short' })).toThrow('JWT_SECRET'))
+  it('refuses any database but snapsell in production', () => {
+    const hosts = 'mongodb://u:p@a.mongodb.net:27017,b.mongodb.net:27017,c.mongodb.net:27017'
+    const options = '?ssl=true&replicaSet=atlas-x&authSource=admin'
+    for (const uri of ['mongodb+srv://u:p@c.mongodb.net/snapsell_dev?retryWrites=true', `${hosts}/snapsell_dev${options}`,
+      'mongodb+srv://u:p@c.mongodb.net/snapsell_test', 'mongodb+srv://u:p@c.mongodb.net/Snapsell', 'mongodb+srv://u:p@c.mongodb.net/']) {
+      expect(() => loadConfig({ ...live, MONGODB_URI: uri })).toThrow('MONGODB_URI must use the database "snapsell" in production')
+    }
+    expect(loadConfig({ ...live, MONGODB_URI: `${hosts}/snapsell${options}` }).mongoUri).toBe(`${hosts}/snapsell${options}`)
+    expect(loadConfig({ ...live, MONGODB_URI: 'mongodb+srv://u:p@c.mongodb.net/snapsell?retryWrites=true&w=majority' }).isProduction).toBe(true)
+    expect(loadConfig({ ...live, MONGODB_URI: 'mongodb+srv://u:p@c.mongodb.net/snapsell \n' }).isProduction).toBe(true)
+  })
+  it('allows other databases outside production', () =>
+    expect(loadConfig({ JWT_SECRET: 'dev', MONGODB_URI: 'mongodb+srv://u:p@c.mongodb.net/snapsell_dev' }).mongoUri)
+      .toBe('mongodb+srv://u:p@c.mongodb.net/snapsell_dev'))
   it('uses the live photo folder in production', () =>
     expect(loadConfig(live)).toMatchObject({ isProduction: true, cloudinary: { folder: 'snapsell' } }))
   it('trims the owner ID and makes it lower case', () =>

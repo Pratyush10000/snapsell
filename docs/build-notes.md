@@ -12,7 +12,7 @@
 ## Step 2: Database connection and test guard
 
 - **MongoDB Atlas M0** is the free online database we will use. MongoDB stores data as documents (like JSON objects). M0 is the free size, with 512 MB of space.
-- **There are three databases with three names, and a guard keeps tests away from real data.** `snapsell` is the live one, `snapsell_dev` is the one on your laptop, and `snapsell_test` is only for tests. Tests clear collections between runs, so `assertTestDbName` throws an error unless the database name ends in `_test`. That way a test can never be pointed at `snapsell` or `snapsell_dev` by mistake.
+- **There are three databases with three names, and a guard keeps tests away from real data.** `snapsell` is the live one, `snapsell_dev` is the one your laptop uses, and `snapsell_test` is only for tests. Tests clear collections between runs, so `assertTestDbName` throws an error unless the database name ends in `_test`. That way a test can never be pointed at `snapsell` or `snapsell_dev` by mistake. A second guard works the other way round: in production the server only starts when `MONGODB_URI` names `snapsell`. It was added after the first live deploy quietly used `snapsell_dev` and showed test listings from the laptop.
 - **`connectDb` refuses a connection string with no database name.** Without a name, MongoDB quietly picks a default one, and data would land in the wrong place. A loud error at start-up is better.
 - **Tests run on an in-memory MongoDB** (`mongodb-memory-server`). It starts a real, empty MongoDB inside your computer's memory for each test run and throws it away after. Tests are fast, free and never need the internet after the first download. That first download is saved inside this project, in `server/node_modules/.cache`.
 - **`syncIndexes`** tells MongoDB to make the real indexes match the ones written in our code (an index is like the index at the back of a book: it makes searches fast). The server does it once at start-up, before it begins listening.
@@ -128,6 +128,8 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 ## Step 16: Going live
 
 - **Three free services run the live site.** Render runs the Express server, Vercel serves the React files, and MongoDB Atlas holds the data. Cloudinary stores the photos, and Gemini and Groq read them. Every one of them is on a free plan, so nothing here costs money.
+- **Why the website is not on the server.** Render's free server sleeps after 15 minutes without visitors. Vercel serves the pages straight away, so a visitor sees the site and the "Waking up the server" banner instead of a blank page.
+- **Why Vercel and not Netlify (checked November 2026).** Netlify's free plan charges 15 of its 300 monthly credits for every live update and takes the whole site offline when they run out. Vercel's free plan has no charge per update (up to 100 a day). Vercel's free plan is only "for your personal or non-commercial use". SnapSell fits because it has no payments, ads or paid listings; keep it that way while it is on the free plan.
 - **The two halves must know each other's address.** The client gets the server's address in `VITE_API_URL`, and the server only accepts browser requests from the exact address in `CLIENT_ORIGIN` (CORS: the browser rule that decides which sites may talk to a server). If `CLIENT_ORIGIN` is off by even a trailing slash, the browser blocks every request.
 - **Secrets live only in Render's settings, never in the code.** The database password, `JWT_SECRET` and the API keys are typed into Render's Environment page. The code on GitHub has none of them.
 - **The first real photo is the proof.** After deploy, sell one photo on the live site and read the Render log line (see the runbook). It shows which AI answered and whether the server sees the visitor's real IP address.
@@ -297,7 +299,7 @@ This part is for the owner. Claude does not deploy, push or create accounts. Nev
 
 Do sections C (Cloudinary) and D (AI keys) first. The live server refuses to start without those values.
 
-The live server only starts with `AI_MODE=real`; that's on purpose, so fake answers can never go live.
+The live server only starts with `AI_MODE=real`; that's on purpose, so fake answers can never go live. It also only starts when `MONGODB_URI` names the database `snapsell`, so it can never use `snapsell_dev`, the database your laptop uses. If the deploy log says `MONGODB_URI must use the database "snapsell" in production`, fix the database name in `MONGODB_URI` and redeploy.
 
 Settings:
 - Root directory: `server`
@@ -312,7 +314,7 @@ Nothing new is needed for chat: the live connection uses the same server and the
 Environment variables:
 - `NODE_ENV=production`
 - `AI_MODE=real`
-- `MONGODB_URI` = the `mongodb+srv://` string from section B, with database `snapsell`
+- `MONGODB_URI` = the `mongodb+srv://` string from section B, with database `snapsell`. Don't copy the one in `server/.env`: it names `snapsell_dev`.
 - `JWT_SECRET` = the output of this command, run on your computer:
   `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
 - `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`
@@ -322,30 +324,32 @@ Environment variables:
 - `CLIENT_ORIGIN=https://placeholder.invalid` for now (section H sets the real value)
 
 Then, in this order:
-1. After the service is created, the **first deploy is expected to fail** with a database timeout. That is normal: Atlas does not let Render in yet.
+1. After the service is created, the **first deploy is expected to fail** with a database timeout, because Atlas only lets in your home IP. If it succeeds instead, Atlas is probably letting everyone in (`0.0.0.0/0`), and section I fixes that.
 2. Do section I now, to add Render's outbound IP ranges to Atlas. The ranges only show once the service exists.
 3. Click **Manual Deploy**, or redeploy.
-4. **Expected:** the deploy succeeds, and `https://<render-address>/api/health` shows `{"ok":true}`.
+4. **Expected:** the deploy succeeds, and `https://<render-address>/api/health` shows `{"ok":true}`. A minute later, `https://<render-address>/api/listings` lists only the sample listings (`"sellerName":"SnapSell Samples"`).
 
 ### G. Create the Vercel project
 
-1. Root directory: `client`. Framework: Vite.
-2. Environment variable: `VITE_API_URL=https://<render-address>`. Use the exact Render address, with **no trailing slash**.
-3. Expected: the site loads, and opening `/listings/x` directly shows the app, not a Vercel 404.
-4. **Link preview check:**
+1. Sign up with the free **Hobby** plan, not "Pro Trial". If any screen asks for a card, stop.
+2. Root directory: `client`. Framework: Vite.
+3. Environment variable: `VITE_API_URL=https://<render-address>`. Use the exact Render address, with **no trailing slash**.
+4. Expected: the site loads, and opening `/listings/x` directly shows the app, not a Vercel 404. Until section H, the page keeps showing "Waking up the server, about a minute…" and "Can't reach the server. Please try again." That is expected: the server still only accepts the placeholder address.
+5. **Use the short address** that Vercel lists under Domains, `https://<your-site>.vercel.app`, everywhere: in `CLIENT_ORIGIN`, in the README and when you share the link. The long addresses with random letters belong to single deployments and may ask visitors to log in to Vercel.
+6. **Link preview check:**
    - Open the live site, choose **View Page Source**, and find `og:image`. It must start with `https://`.
    - If it shows `/og-image.png`, go to Vercel → Settings → Environment Variables, tick **Enable access to System Environment Variables**, and redeploy.
    - Then paste the site's link into LinkedIn's Post Inspector (linkedin.com/post-inspector) to see the card. This also refreshes LinkedIn's saved copy.
 
 ### H. Connect the two
 
-1. On Render, set `CLIENT_ORIGIN` to the exact Vercel address, for example `https://<your-site>.vercel.app`. **No trailing slash.**
+1. On Render, set `CLIENT_ORIGIN` to the short Vercel address from section G, for example `https://<your-site>.vercel.app`. **No trailing slash.**
 2. Redeploy.
 3. Expected: the Home page loads listings, and the browser console shows no CORS error.
 
 ### I. Atlas network access for Render
 
-Do this right after the first (failed) deploy in section F, then redeploy there.
+Do this right after the first deploy in section F, whether it failed or not, then redeploy there.
 
 1. In Render, open the service → Connect → Outbound, and copy the IP ranges.
 2. In Atlas, open Network Access and add each range.
