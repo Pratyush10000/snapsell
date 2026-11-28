@@ -25,6 +25,7 @@ export default function TryDemoButton() {
   return (
     <>
       <button type="button" disabled={sending} onClick={start}>{sending ? 'Starting demo…' : 'Try demo'}</button>
+      <p><small>By tapping Try demo, you confirm you're 18 or older.</small></p>
       {error && <p role="alert">{error}</p>}
     </>
   )

@@ -13,6 +13,7 @@ const renderIt = () => render(<SessionProvider><MemoryRouter initialEntries={['/
   <Route path="/login" element={<TryDemoButton />} /><Route path="/" element={<p>Home page</p>} />
 </Routes></MemoryRouter></SessionProvider>)
 const renderPage = (page) => render(<SessionProvider><MemoryRouter>{page}</MemoryRouter></SessionProvider>)
+const AGE_LINE = "By tapping Try demo, you confirm you're 18 or older."
 
 it('starts a guest session and goes home', async () => {
   api.post.mockResolvedValueOnce({ ok: true, status: 201, data: { token: 't', user: { id: 'g1', name: 'Guest 4821', guest: true } } })
@@ -46,4 +47,15 @@ it('shows Just looking? and Try demo on the Log in page', () => {
   renderPage(<LoginPage />)
   expect(screen.getByText('Just looking?')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Try demo' })).toBeTruthy()
+})
+it("asks guests to confirm they're 18 or older, under the button on the Home and Log in pages", async () => {
+  api.get.mockResolvedValue({ ok: true, status: 200, data: { listings: [], page: 1, hasMore: false } })
+  const home = renderPage(<HomePage />)
+  expect(screen.getByRole('button', { name: 'Try demo' }).nextElementSibling.textContent).toBe(AGE_LINE)
+  expect(screen.getByText(AGE_LINE)).toBeTruthy()
+  expect(await screen.findByText('No listings yet.')).toBeTruthy()
+  home.unmount()
+  renderPage(<LoginPage />)
+  expect(screen.getByRole('button', { name: 'Try demo' }).nextElementSibling.textContent).toBe(AGE_LINE)
+  expect(screen.getByText(AGE_LINE)).toBeTruthy()
 })
