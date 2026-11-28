@@ -195,6 +195,14 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Its limit.** One visitor can still use the day's whole AI allowance by making about 6 guests, just as with sign-ups, and the 10-an-hour count starts again whenever the server restarts.
 - **Interview question:** "Why make a new guest for every visitor instead of one demo account?" With one shared account, everyone would see each other's private chats, and nobody could clean up safely. With one guest each, chats stay private and everything a guest adds can be removed after a day.
 
+## Step 24: Measuring
+
+- **The photo set.** About 50 photos with known answers, all CC0 or public domain, live in `measure/`. `measure/answers.json` holds the right answer for each photo, and `measure/CREDITS.md` says where each one came from.
+- **What is scored.** For one-item photos: the category is right or wrong. For several-items photos: how many items the AI found, counted as exact and as within one. Also: how many AI-filled fields real sellers kept without editing, read from the real listings.
+- **How to run it.** `cd server && npm run measure` sends every photo to the AI, which costs about 50 AI calls of the day's free allowance, and writes `measure/results.md`. `npm run fields-kept` reads the real listings and prints one line for each field.
+- First results: see measure/results.md.
+- **Interview question:** "How do you know the AI is any good?" I did not guess. I made a set of photos with known answers and measured it. Counting items is hard, so I score both "exact" and "within one" item.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
