@@ -48,6 +48,12 @@ it('shows Just looking? and Try demo on the Log in page', () => {
   expect(screen.getByText('Just looking?')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Try demo' })).toBeTruthy()
 })
+it('hides the Try demo box on the Log in page when logged in', () => {
+  saveSession({ token: 't', user: { id: 'u1', name: 'Asha' } })
+  renderPage(<LoginPage />)
+  expect(screen.getByRole('heading', { name: 'Log in' })).toBeTruthy()
+  expect(screen.queryByText('Just looking?')).toBeNull(); expect(screen.queryByRole('button', { name: 'Try demo' })).toBeNull()
+})
 it("asks guests to confirm they're 18 or older, under the button on the Home and Log in pages", async () => {
   api.get.mockResolvedValue({ ok: true, status: 200, data: { listings: [], page: 1, hasMore: false } })
   const home = renderPage(<HomePage />)

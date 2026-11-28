@@ -30,6 +30,7 @@ it('shows the guest banner only to guests', async () => {
   expect(banner).toBeTruthy()
   expect(within(banner).getByRole('link', { name: 'Sign up' }).getAttribute('href')).toBe('/signup')
   expect(screen.getAllByRole('link', { name: 'Sign up' })).toHaveLength(1)
+  expect(within(banner).getByText("To try chat, open a private window and tap Try demo again. Guest listings aren't moved to a new account.")).toBeTruthy()
   first.unmount()
   saveSession({ token: 't', user: { id: 'u1', name: 'Asha' } })
   renderLayout()

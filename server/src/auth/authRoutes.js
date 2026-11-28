@@ -10,6 +10,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function checkSignup({ name, email, password, isAdult }) {
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) return 'Please enter your name.'
   if (typeof email !== 'string' || email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) return 'Please enter a valid email.'
+  if (email.trim().toLowerCase().endsWith('.invalid')) return 'Please enter a valid email.'
   if (typeof password !== 'string' || password.length < 8) return 'Password must be at least 8 characters.'
   if (isAdult !== true) return 'You must be 18 or older to use SnapSell.'
   return null

@@ -9,7 +9,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
-  const { signIn } = useSession()
+  const { session, signIn } = useSession()
   const navigate = useNavigate()
 
   async function handleSubmit(event) {
@@ -37,10 +37,12 @@ export default function LoginPage() {
         {error && <p role="alert">{error}</p>}
         <button type="submit" disabled={sending}>Log in</button>
       </form>
-      <div className="demo-box">
-        <p>Just looking?</p>
-        <TryDemoButton />
-      </div>
+      {!session && (
+        <div className="demo-box">
+          <p>Just looking?</p>
+          <TryDemoButton />
+        </div>
+      )}
     </>
   )
 }

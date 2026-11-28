@@ -43,6 +43,13 @@ describe('sign up and log in', () => {
     expect(performance.now() - started).toBeLessThan(100)
     expect(res.status).toBe(400); expect(res.body).toEqual({ error: 'Please enter a valid email.' })
   })
+  it('refuses .invalid emails, so nobody can take a guest or sample address', async () => {
+    for (const email of ['samples@snapsell.invalid', 'guest-0123456789abcdef@demo.snapsell.invalid', ' Asha@Example.INVALID ']) {
+      const res = await request(app).post('/api/auth/signup').send({ ...asha, email })
+      expect(res.status).toBe(400); expect(res.body).toEqual({ error: 'Please enter a valid email.' })
+    }
+    expect(await User.countDocuments()).toBe(0)
+  })
   it('rejects a wrong password', async () => {
     await request(app).post('/api/auth/signup').send(asha)
     const res = await request(app).post('/api/auth/login').send({ email: asha.email, password: 'wrong-password' })

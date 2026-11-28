@@ -29,7 +29,7 @@ it('works like any other login', async () => {
 })
 it('allows 10 guests an hour from one address', async () => {
   for (let i = 0; i < 10; i += 1) expect((await demo()).status).toBe(201)
-  const res = await demo(); expect(res.status).toBe(429); expect(res.body).toEqual({ error: 'Too many tries. Please wait a few minutes.' })
+  const res = await demo(); expect(res.status).toBe(429); expect(res.body).toEqual({ error: 'Too many demo accounts from this network. Please try again in an hour.' })
 })
 it('keeps normal sign-up replies without a guest field', async () => {
   const res = await request(app).post('/api/auth/signup').send({ name: 'Asha', email: 'a@x.co', password: 'long-password', isAdult: true })

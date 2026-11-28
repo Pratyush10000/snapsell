@@ -70,6 +70,10 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
   font-size: 0.9rem;
 }
 
+.guest-banner p {
+  margin: 0.25rem 0 0;
+}
+
 .demo-box {
   margin: 0.75rem 0;
 }
