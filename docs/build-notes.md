@@ -456,3 +456,4 @@ Once the site is live, put its link in `README.md`, in place of "_link coming so
 2. Make it open `https://<render-address>/api/health` every 10 minutes.
 3. Then visitors don't wait a minute for the server to wake up.
 4. One always-awake server uses about 730 hours a month. Check on Render's pricing page that this still fits in the free plan's monthly hours before you turn it on.
+5. Those free hours (750 a month in November 2026) are shared by every service in your Render workspace. When they run out, Render pauses all of that workspace's free services until the 1st of the next month. So turn the checker on only if SnapSell has a workspace of its own.
