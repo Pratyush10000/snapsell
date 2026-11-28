@@ -17,14 +17,14 @@ const ANSWER = { title: 'Wooden study table', description: 'Solid wood, 2 drawer
 const lists = { ok: true, status: 200, data: { categories: ['Furniture', 'Other'], conditions: ['Good', 'Fair'] } }
 const readOk = { ok: true, status: 200, data: { analysisId: 'a1', fields: ANSWER, blankFields: [], provider: 'gemini', photo: { thumbUrl: 't', fullUrl: 'f' }, message: null } }
 const pick = async () => {
-  await waitFor(() => expect(screen.getByLabelText('Photo').disabled).toBe(false))
-  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [new File(['raw'], 'IMG_1.jpg', { type: 'image/jpeg' })] } })
+  await waitFor(() => expect(screen.getByLabelText('Choose a photo').disabled).toBe(false))
+  fireEvent.change(screen.getByLabelText('Choose a photo'), { target: { files: [new File(['raw'], 'IMG_1.jpg', { type: 'image/jpeg' })] } })
 }
 
 it('reads the photo, shows progress and fills the form', async () => {
   api.get.mockResolvedValueOnce(lists); let finish; api.postForm.mockReturnValueOnce(new Promise((r) => { finish = r }))
   render(); await pick()
-  expect(await screen.findByText('Reading your photo…')).toBeTruthy(); expect(screen.getByLabelText('Photo').disabled).toBe(true)
+  expect(await screen.findByText('Reading your photo…')).toBeTruthy(); expect(screen.getByLabelText('Choose a photo').disabled).toBe(true)
   finish(readOk)
   expect((await screen.findByLabelText('Title')).value).toBe('Wooden study table'); expect(screen.getByLabelText('Price ₹').value).toBe('1500')
 })
@@ -78,9 +78,9 @@ it('shows a list error and lets the seller try again', async () => {
   api.get.mockResolvedValueOnce({ ok: false, status: 0, data: null }).mockResolvedValueOnce(lists)
   render()
   expect(await screen.findByText(/Can't reach the server/)).toBeTruthy()
-  expect(screen.getByLabelText('Photo').disabled).toBe(true)
+  expect(screen.getByLabelText('Choose a photo').disabled).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  await waitFor(() => expect(screen.getByLabelText('Photo').disabled).toBe(false))
+  await waitFor(() => expect(screen.getByLabelText('Choose a photo').disabled).toBe(false))
 })
 
 const cleanOk = { ok: true, status: 200, data: { cleanPhoto: { thumbUrl: 'ct', fullUrl: 'cf' } } }

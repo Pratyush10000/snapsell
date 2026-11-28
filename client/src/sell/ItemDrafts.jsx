@@ -61,24 +61,24 @@ function ItemCard({ analysisId, photo, draft, lists }) {
       <legend>Item {item + 1}</legend>
       <img src={wholePhoto ? photo.thumbUrl : closeUp.thumbUrl} alt={'Photo of item ' + (item + 1)} />
       {listingId ? (
-        <>
+        <div className="item-posted">
           <p role="status">Posted.</p>
-          <Link to={'/listings/' + listingId}>View listing</Link>
-        </>
+          <Link to={'/listings/' + listingId} className="button">View listing</Link>
+        </div>
       ) : (
         <form onSubmit={handleSubmit}>
           {closeUp ? (
-            <label>
+            <label className="check">
               <input type="checkbox" checked={useWholePhoto} onChange={(e) => setUseWholePhoto(e.target.checked)} />
               Use the whole photo instead
             </label>
           ) : (
-            <p>This item uses the whole photo.</p>
+            <p className="photo-hint">This item uses the whole photo.</p>
           )}
           <ListingFields form={form} lists={lists} fieldErrors={fieldErrors} onChange={change} idSuffix={'-' + item} />
           <PriceHint analysisId={analysisId} item={item} title={form.title} category={form.category} price={form.price} />
           {error && <p role="alert">{error}</p>}
-          <button type="submit" disabled={posting}>Post this item</button>
+          <button type="submit" className="button-primary" disabled={posting}>Post this item</button>
         </form>
       )}
     </fieldset>
@@ -86,16 +86,18 @@ function ItemCard({ analysisId, photo, draft, lists }) {
 }
 
 export default function ItemDrafts({ analysisId, photo, items, message, lists }) {
-  if (message) return <p>{message}</p>
+  if (message) return <p className="notice">{message}</p>
   return (
-    <>
-      <p>We found {items.length} {items.length === 1 ? 'item' : 'items'}.</p>
-      <p>Check each one, then post the ones you want to sell.</p>
+    <div className="drafts">
+      <div className="drafts-head">
+        <p>We found {items.length} {items.length === 1 ? 'item' : 'items'}.</p>
+        <p>Check each one, then post the ones you want to sell.</p>
+      </div>
       <div className="item-cards">
         {items.map((draft) => (
           <ItemCard key={draft.item} analysisId={analysisId} photo={photo} draft={draft} lists={lists} />
         ))}
       </div>
-    </>
+    </div>
   )
 }

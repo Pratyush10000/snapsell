@@ -132,25 +132,27 @@ export default function ConversationPage() {
   if (error && !header) {
     return <section><p role="alert">{error}</p></section>
   }
-  if (!header) return <section><p>Loading…</p></section>
+  if (!header) return <section><p className="loading">Loading…</p></section>
 
   return (
-    <section>
-      <h1>Chat with {header.otherName}</h1>
-      <p><Link to={'/listings/' + header.listing.id}>{header.listing.title}</Link></p>
+    <section className="chat">
+      <div className="chat-head">
+        <h1>Chat with {header.otherName}</h1>
+        <p><Link to={'/listings/' + header.listing.id}>{header.listing.title}</Link></p>
+      </div>
       <p className="safety-tip">Stay safe: meet in a public place, check the item, then pay. Never pay in advance or share an OTP.</p>
-      {!header.listing.available && <p>This listing is no longer available.</p>}
+      {!header.listing.available && <p className="chat-unavailable">This listing is no longer available.</p>}
       {error && <p role="alert">{error}</p>}
       {hasMore && (
-        <button type="button" onClick={loadOlder} disabled={loadingOlder}>Load older messages</button>
+        <button type="button" className="chat-older" onClick={loadOlder} disabled={loadingOlder}>Load older messages</button>
       )}
       <ul className="chat-messages">
         {messages.map((m) => (
-          <li key={m.id}>
-            <strong>{m.mine ? 'You' : header.otherName}</strong>
-            {': '}
+          <li key={m.id} className={m.mine ? 'chat-message mine' : 'chat-message'}>
+            <strong className="visually-hidden">{m.mine ? 'You' : header.otherName}</strong>
+            <span className="visually-hidden">: </span>
             <span className="chat-text">{m.text}</span>
-            {' · '}
+            <span className="visually-hidden"> · </span>
             <time dateTime={m.createdAt}>{timeFormat.format(new Date(m.createdAt))}</time>
             {!m.mine && (m.warnings ?? []).filter((code) => Object.hasOwn(WARNING_TEXT, code)).map((code) => (
               <p key={code} className="scam-warning">{WARNING_TEXT[code]}</p>
@@ -158,12 +160,12 @@ export default function ConversationPage() {
           </li>
         ))}
       </ul>
-      <form onSubmit={send}>
+      <form className="chat-composer" onSubmit={send}>
         <label>
-          Message
-          <textarea value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />
+          <span className="visually-hidden">Message</span>
+          <textarea value={text} maxLength={1000} rows={2} placeholder="Write a message" onChange={(e) => setText(e.target.value)} />
         </label>
-        <button type="submit" disabled={sending || text.trim() === ''}>Send</button>
+        <button type="submit" className="button-primary" disabled={sending || text.trim() === ''}>Send</button>
         {sendError && <p role="alert">{sendError}</p>}
       </form>
     </section>

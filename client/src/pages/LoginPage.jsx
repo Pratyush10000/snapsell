@@ -27,22 +27,26 @@ export default function LoginPage() {
   }
 
   return (
-    <>
-      <form onSubmit={handleSubmit}>
+    <div className="auth">
+      <form className="auth-card" onSubmit={handleSubmit}>
         <h1>Log in</h1>
-        <label htmlFor="email">Email</label>
-        <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <label htmlFor="password">Password</label>
-        <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <div className="field">
+          <label htmlFor="email">Email</label>
+          <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="password">Password</label>
+          <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={sending}>Log in</button>
+        <button type="submit" className="button-primary" disabled={sending}>Log in</button>
       </form>
       {!session && (
         <div className="demo-box">
-          <p>Just looking?</p>
+          <p className="demo-lead">Just looking?</p>
           <TryDemoButton />
         </div>
       )}
-    </>
+    </div>
   )
 }

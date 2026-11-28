@@ -28,20 +28,28 @@ export default function SignupPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>Sign up</h1>
-      <label htmlFor="name">Name</label>
-      <input id="name" value={name} onChange={(e) => setName(e.target.value)} />
-      <label htmlFor="email">Email</label>
-      <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <label htmlFor="password">Password</label>
-      <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      <label htmlFor="isAdult">
-        <input id="isAdult" type="checkbox" checked={isAdult} onChange={(e) => setIsAdult(e.target.checked)} />
-        I'm 18 or older
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={sending}>Sign up</button>
-    </form>
+    <div className="auth">
+      <form className="auth-card" onSubmit={handleSubmit}>
+        <h1>Sign up</h1>
+        <div className="field">
+          <label htmlFor="name">Name</label>
+          <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="email">Email</label>
+          <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="password">Password</label>
+          <input id="password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+        <label htmlFor="isAdult" className="check">
+          <input id="isAdult" type="checkbox" checked={isAdult} onChange={(e) => setIsAdult(e.target.checked)} />
+          I'm 18 or older
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" className="button-primary" disabled={sending}>Sign up</button>
+      </form>
+    </div>
   )
 }

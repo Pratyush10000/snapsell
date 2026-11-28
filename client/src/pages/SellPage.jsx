@@ -6,6 +6,7 @@ import { shrinkToJpeg, UnreadablePhotoError } from '../photo/shrink.js'
 import ListingFields from '../sell/ListingFields.jsx'
 import PriceHint from '../sell/PriceHint.jsx'
 import ItemDrafts from '../sell/ItemDrafts.jsx'
+import { CameraIcon } from '../components/Icons.jsx'
 
 export default function SellPage() {
   const [lists, setLists] = useState(null)
@@ -170,49 +171,66 @@ export default function SellPage() {
 
   return (
     <section>
-      <h1>Sell something</h1>
-      <p>Photos are read by Google's or Groq's AI. Don't upload photos of people or documents.</p>
-      <fieldset>
+      <div className="page-head">
+        <h1>Sell something</h1>
+        <p>Photos are read by Google's or Groq's AI. Don't upload photos of people or documents.</p>
+      </div>
+      <fieldset className="mode-switch">
         <legend>What's in your photo?</legend>
-        <label>
-          <input type="radio" name="mode" value="one" checked={mode === 'one'} onChange={handleMode} disabled={reading} />
-          One item
-        </label>
-        <label>
-          <input type="radio" name="mode" value="many" checked={mode === 'many'} onChange={handleMode} disabled={reading} />
-          Several items (a shelf or a room)
-        </label>
+        <div className="mode-options">
+          <label>
+            <input type="radio" name="mode" value="one" checked={mode === 'one'} onChange={handleMode} disabled={reading} />
+            One item
+          </label>
+          <label>
+            <input type="radio" name="mode" value="many" checked={mode === 'many'} onChange={handleMode} disabled={reading} />
+            Several items (a shelf or a room)
+          </label>
+        </div>
       </fieldset>
-      <label htmlFor="photo">Photo</label>
-      <input id="photo" type="file" accept="image/*" disabled={reading || !lists} onChange={handleFile} />
-      {listsError && (
-        <p role="alert">{listsError} <button type="button" onClick={loadLists}>Try again</button></p>
-      )}
-      {reading && <p>{mode === 'many' ? 'Finding the items in your photo…' : 'Reading your photo…'}</p>}
-      {readError && <p role="alert">{readError}</p>}
-      {photo && (
-        <img src={showingClean ? cleanPhoto.thumbUrl : photo.thumbUrl} alt="Your photo" onError={handleImageError} />
-      )}
-      {analysisId && photo && !drafts && !showingClean && (
-        <button type="button" onClick={handleRemoveBackground} disabled={cleaning || posting}>Remove background</button>
-      )}
-      {showingClean && (
-        <button type="button" onClick={() => setShowingClean(false)}>Use original photo</button>
-      )}
-      {cleaning && <p>Removing background…</p>}
-      {cleanError && <p role="alert">{cleanError}</p>}
-      {drafts && lists && (
-        <ItemDrafts key={analysisId} analysisId={analysisId} photo={photo} items={drafts.items} message={drafts.message} lists={lists} />
-      )}
-      {analysisId && lists && !drafts && (
-        <form onSubmit={handleSubmit}>
-          {notice && <p>{notice}</p>}
-          <ListingFields form={form} lists={lists} fieldErrors={fieldErrors} onChange={change} />
-          <PriceHint analysisId={analysisId} title={form.title} category={form.category} price={form.price} />
-          {postError && <p role="alert">{postError}</p>}
-          <button type="submit" disabled={posting || cleaning}>Post listing</button>
-        </form>
-      )}
+      <div className={photo ? 'photo-pick photo-pick-small' : 'photo-pick'}>
+        <input id="photo" className="photo-input" type="file" accept="image/*" disabled={reading || !lists} onChange={handleFile} />
+        <label htmlFor="photo" className="photo-drop"><CameraIcon />Choose a photo</label>
+      </div>
+      {!photo && <p className="photo-hint">A clear, bright photo of the whole item works best.</p>}
+      <div className="sell-status">
+        {listsError && (
+          <p role="alert">{listsError} <button type="button" onClick={loadLists}>Try again</button></p>
+        )}
+        {reading && <p className="working">{mode === 'many' ? 'Finding the items in your photo…' : 'Reading your photo…'}</p>}
+        {readError && <p role="alert">{readError}</p>}
+      </div>
+      <div className={drafts ? 'sell-work sell-work-many' : 'sell-work'}>
+        {photo && (
+          <div className="sell-photo">
+            <img src={showingClean ? cleanPhoto.thumbUrl : photo.thumbUrl} alt="Your photo" onError={handleImageError} />
+            <div className="sell-photo-actions">
+              {analysisId && !drafts && !showingClean && (
+                <button type="button" onClick={handleRemoveBackground} disabled={cleaning || posting}>Remove background</button>
+              )}
+              {showingClean && (
+                <button type="button" onClick={() => setShowingClean(false)}>Use original photo</button>
+              )}
+            </div>
+            {cleaning && <p className="working">Removing background…</p>}
+            {cleanError && <p role="alert">{cleanError}</p>}
+          </div>
+        )}
+        {drafts && lists && (
+          <ItemDrafts key={analysisId} analysisId={analysisId} photo={photo} items={drafts.items} message={drafts.message} lists={lists} />
+        )}
+        {analysisId && lists && !drafts && (
+          <form className="sell-form" onSubmit={handleSubmit}>
+            {notice
+              ? <p className="notice">{notice}</p>
+              : <p className="ai-note">AI filled in what it could from your photo. Check each field before you post.</p>}
+            <ListingFields form={form} lists={lists} fieldErrors={fieldErrors} onChange={change} />
+            <PriceHint analysisId={analysisId} title={form.title} category={form.category} price={form.price} />
+            {postError && <p role="alert">{postError}</p>}
+            <button type="submit" className="button-primary" disabled={posting || cleaning}>Post listing</button>
+          </form>
+        )}
+      </div>
     </section>
   )
 }

@@ -3,6 +3,9 @@ import { useParams, Link, useNavigate } from 'react-router'
 import { useSession } from '../SessionContext.jsx'
 import { api, errorMessage } from '../api.js'
 import { formatPrice } from '../formatPrice.js'
+import PriceTag from '../components/PriceTag.jsx'
+
+const TONES = { 'Good price': 'good', 'Fair price': 'fair', 'Above usual': 'high' }
 
 function basisLine(check) {
   if (check.basis === 'ai') return "Compared with our AI's estimate: " + formatPrice(check.estimate) + '.'
@@ -49,23 +52,32 @@ export default function ListingPage() {
     else setChatError(errorMessage(result))
   }
 
-  if (!listing) return <p>{message}</p>
+  if (!listing) return <p className="loading">{message}</p>
   const priceCheck = listing.priceCheck
   return (
-    <article>
-      {listing.photo ? <img src={listing.photo.fullUrl} alt={listing.title} /> : <p>No photo</p>}
-      <h1>{listing.title}</h1>
-      <p>{formatPrice(listing.price)}{priceCheck && <span className="price-tag">{priceCheck.label}</span>}</p>
-      {priceCheck && <p>{basisLine(priceCheck)}</p>}
-      <p>{listing.category}</p>
-      <p>{listing.condition}</p>
-      <p>{listing.description}</p>
-      <p>Sold by {listing.sellerName}</p>
-      {!session && <Link to="/login">Log in to chat with the seller</Link>}
-      {session && session.user.id !== listing.sellerId && (
-        <button type="button" onClick={startChat} disabled={starting}>Chat with seller</button>
-      )}
-      {chatError && <p role="alert">{chatError}</p>}
+    <article className="listing">
+      <div className="listing-photo">
+        {listing.photo ? <img src={listing.photo.fullUrl} alt={listing.title} /> : <p className="no-photo">No photo</p>}
+      </div>
+      <div className="listing-info">
+        <h1>{listing.title}</h1>
+        <div className="listing-price">
+          <PriceTag price={listing.price} large />
+          {priceCheck && <span className="price-tag" data-tone={TONES[priceCheck.label] ?? 'fair'}>{priceCheck.label}</span>}
+        </div>
+        {priceCheck && <p className="price-basis">{basisLine(priceCheck)}</p>}
+        <dl className="listing-facts">
+          <div><dt>Category</dt><dd>{listing.category}</dd></div>
+          <div><dt>Condition</dt><dd>{listing.condition}</dd></div>
+        </dl>
+        <p className="listing-description">{listing.description}</p>
+        <p className="listing-seller">Sold by {listing.sellerName}</p>
+        {!session && <Link to="/login" className="button button-primary">Log in to chat with the seller</Link>}
+        {session && session.user.id !== listing.sellerId && (
+          <button type="button" className="button-primary" onClick={startChat} disabled={starting}>Chat with seller</button>
+        )}
+        {chatError && <p role="alert">{chatError}</p>}
+      </div>
     </article>
   )
 }

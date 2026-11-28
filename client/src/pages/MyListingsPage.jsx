@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import ListingCard from '../components/ListingCard.jsx'
 
@@ -33,15 +34,23 @@ export default function MyListingsPage() {
 
   return (
     <section>
-      <h1>My listings</h1>
+      <div className="mine-head">
+        <h1>My listings</h1>
+        {listings && listings.length > 0 && <Link to="/sell" className="button">Sell something else</Link>}
+      </div>
       {error && <p role="alert">{error}</p>}
-      {!listings && !error && <p>Loading…</p>}
-      {listings && listings.length === 0 && <p>No listings yet.</p>}
+      {!listings && !error && <p className="loading">Loading…</p>}
+      {listings && listings.length === 0 && (
+        <div className="empty">
+          <p>No listings yet.</p>
+          <Link to="/sell" className="button button-primary">Sell something</Link>
+        </div>
+      )}
       {listings && (
         <ul className="listing-grid">
           {listings.map((listing) => (
             <ListingCard key={listing.id} listing={listing}>
-              <button disabled={deletingId === listing.id} onClick={() => remove(listing.id)}>Delete</button>
+              <button className="button-danger" disabled={deletingId === listing.id} onClick={() => remove(listing.id)}>Delete</button>
             </ListingCard>
           ))}
         </ul>

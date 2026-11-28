@@ -19,8 +19,8 @@ const readMany = (items, extra = {}) => ({ ok: true, status: 200, data: { analys
 const NONE = 'We couldn\'t find separate items in this photo. Try "One item" instead.'
 const card = (n) => screen.getByRole('group', { name: `Item ${n}` })
 const choosePhoto = async () => {
-  await waitFor(() => expect(screen.getByLabelText('Photo').disabled).toBe(false))
-  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [new File(['raw'], 'IMG_1.jpg', { type: 'image/jpeg' })] } })
+  await waitFor(() => expect(screen.getByLabelText('Choose a photo').disabled).toBe(false))
+  fireEvent.change(screen.getByLabelText('Choose a photo'), { target: { files: [new File(['raw'], 'IMG_1.jpg', { type: 'image/jpeg' })] } })
 }
 const showMany = async (reply) => {
   api.get.mockResolvedValueOnce(lists); api.postForm.mockResolvedValueOnce(reply)

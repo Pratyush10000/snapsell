@@ -49,7 +49,7 @@ export default function PriceHint({ analysisId, item, title, category, price }) 
   return (
     <div className="price-hint">
       {line}
-      {showLabel && <p>Buyers will see: {labelFor(price, bands)}</p>}
+      {showLabel && <p className="price-hint-verdict">Buyers will see: {labelFor(price, bands)}</p>}
     </div>
   )
 }

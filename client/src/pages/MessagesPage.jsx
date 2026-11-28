@@ -33,22 +33,22 @@ export default function MessagesPage() {
 
   return (
     <section>
-      <h1>Messages</h1>
+      <div className="page-head"><h1>Messages</h1></div>
       {error && <p role="alert">{error}</p>}
-      {!conversations && !error && <p>Loading…</p>}
-      {conversations && conversations.length === 0 && <p>No messages yet.</p>}
+      {!conversations && !error && <p className="loading">Loading…</p>}
+      {conversations && conversations.length === 0 && <p className="empty">No messages yet.</p>}
       {conversations && conversations.length > 0 && (
         <ul className="chat-list">
           {conversations.map((c) => (
             <li key={c.id}>
-              <Link to={'/messages/' + c.id}>
-                <strong>{c.listing.title}</strong>
-                {' · '}
-                <span>with {c.otherName}</span>
-                {' · '}
-                <span>{c.lastMessageText}</span>
-                {c.unread > 0 && ' · '}
-                {c.unread > 0 && <span>{c.unread} new</span>}
+              <Link to={'/messages/' + c.id} className="chat-row">
+                <strong className="chat-row-title">{c.listing.title}</strong>
+                {' '}<span className="visually-hidden">·</span>{' '}
+                <span className="chat-row-with">with {c.otherName}</span>
+                {' '}<span className="visually-hidden">·</span>{' '}
+                <span className="chat-row-last">{c.lastMessageText}</span>
+                {c.unread > 0 && <>{' '}<span className="visually-hidden">·</span>{' '}</>}
+                {c.unread > 0 && <span className="chat-row-new">{c.unread} new</span>}
               </Link>
             </li>
           ))}
