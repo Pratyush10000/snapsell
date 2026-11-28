@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,7 +10,8 @@ permissions:
 jobs:
   server:
     name: Server tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: server
@@ -26,7 +27,8 @@ jobs:
 
   client:
     name: Website tests and build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: client

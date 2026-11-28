@@ -228,8 +228,12 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **The demo seller is honest and bounded.** When a buyer writes to a sample listing, the server waits 1.5 seconds, then sends the next of three scripted replies through the same code as every real message, so the reply arrives live. The first reply says it is automatic, and the second shows what a scam message looks like, so the warning appears. It never sends more than three replies per chat, and never two at once.
 - **A front page on GitHub.** `README.md` holds the pitch, a one-minute demo path, the measured AI scores, screenshots, a diagram and how to run the project. `LICENSE` makes the code MIT.
 - **Tests on every push.** `.github/workflows/tests.yml` runs the server tests, the website tests and the website build on GitHub, and the README shows a green or red badge.
-- **A link preview.** When the link is shared on LinkedIn or WhatsApp, it shows `client/public/og-image.png` with a title and a description. Vercel gives the build the site's address (`VERCEL_PROJECT_PRODUCTION_URL`), so the picture's address is complete with no setting to add.
-- **Its limit.** A recruiter who uses "Use a sample photo" spends one AI read of the day's free allowance, like any upload. The demo seller's replies are fixed text, not AI.
+- **A link preview.** When the link is shared on LinkedIn or WhatsApp, it shows `client/public/og-image.png` with a title and a description. Vercel gives the build the site's address (`VERCEL_PROJECT_PRODUCTION_URL`), so normally there is nothing to set; runbook G has a one-minute check.
+- **Kept in step.** The three example searches are tested against the sample listings in the server's seed test. Change `samples.json` and the searches together.
+- **Its limit.**
+  - A recruiter who uses "Use a sample photo" spends one AI read of the day's free allowance, like any upload.
+  - Guests who post the sample photo add copies of the same listing to the home page for up to 24 hours. The README's demo path says posting isn't needed.
+  - The demo seller's replies are fixed text, not AI.
 - **Interview question:** "How did you make the project easy to evaluate?" I looked at it as a recruiter would: no photo at hand, no second account, no time. Then I made each feature tryable in one tap without faking anything. The sample photo goes to the real AI, and the demo replies go through the real chat.
 
 ## Runbook: going live and keeping it up
@@ -285,7 +289,7 @@ This part is for the owner. Claude does not deploy, push or create accounts. Nev
 
 1. Do section A first.
 2. Create the empty repo under Pratyush10000, add the remote, and push (you do this yourself).
-3. Name the repo `snapsell`. The test badge in `README.md` points at `Pratyush10000/snapsell`; with another name, change the two links in the badge line.
+3. Name the repo `snapsell`, and make it **Public**, so recruiters can see the code and the test badge. The badge in `README.md` points at `Pratyush10000/snapsell`; with another name, change the two links in the badge line.
 4. After the push, open the repo's **Actions** tab. The "Tests" run should finish green in a few minutes.
 
 ### F. Create the Render web service
@@ -327,6 +331,10 @@ Then, in this order:
 1. Root directory: `client`. Framework: Vite.
 2. Environment variable: `VITE_API_URL=https://<render-address>`. Use the exact Render address, with **no trailing slash**.
 3. Expected: the site loads, and opening `/listings/x` directly shows the app, not a Vercel 404.
+4. **Link preview check:**
+   - Open the live site, choose **View Page Source**, and find `og:image`. It must start with `https://`.
+   - If it shows `/og-image.png`, go to Vercel → Settings → Environment Variables, tick **Enable access to System Environment Variables**, and redeploy.
+   - Then paste the site's link into LinkedIn's Post Inspector (linkedin.com/post-inspector) to see the card. This also refreshes LinkedIn's saved copy.
 
 ### H. Connect the two
 
@@ -384,6 +392,7 @@ What the error lines in the log mean:
 | `{"event":"samples_seeded","created":...,"updated":...}` | Normal. At start-up, `created` sample listings were added and `updated` ones were changed to match `server/seed/samples.json`. |
 | `{"event":"samples_upload_failed","count":...}` | `count` sample photos could not be uploaded, so those samples are missing for now. The next start tries again. |
 | `{"event":"samples_seed_failed"}` | Adding the samples failed, usually because of the database. The site still works, and the next start tries again. |
+| `{"event":"demo_reply_failed"}` | The demo seller couldn't send its scripted reply, usually because of the database. The buyer's message was saved, and their next message tries again. Demo replies also log `chat_message`, so chat counts in the logs include them. |
 
 ### L. Cold-start check
 
