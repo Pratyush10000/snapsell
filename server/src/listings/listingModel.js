@@ -19,6 +19,8 @@ const listingSchema = new mongoose.Schema(
     price: { type: Number, required: true },
     seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     analysis: { type: mongoose.Schema.Types.ObjectId, ref: 'PhotoAnalysis', required: true },
+    item: { type: Number, default: null },
+    photoBox: { type: [Number], default: null },
     aiSuggestion: { type: aiSuggestionSchema, required: true },
     cleanBackground: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
@@ -31,7 +33,7 @@ const listingSchema = new mongoose.Schema(
 listingSchema.index({ deletedAt: 1, createdAt: -1 })
 listingSchema.index({ words: 1 })
 listingSchema.index(
-  { analysis: 1 },
+  { analysis: 1, item: 1 },
   { unique: true, partialFilterExpression: { deletedAt: { $type: 'null' } } },
 )
 

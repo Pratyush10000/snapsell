@@ -16,6 +16,13 @@ export const ANSWER = {
   price: 1500,
 }
 
+export const BOTTLE = { title: 'Steel water bottle', description: 'One litre steel bottle with no dents.', category: 'Home & Kitchen', condition: 'Like new', price: 250 }
+export const ITEMS = [
+  { box_2d: [100, 200, 500, 600], ...ANSWER, searchWords: ['desk'] },
+  { box_2d: [500, 100, 900, 400], ...BOTTLE, searchWords: ['bottle', 'flask'] },
+]
+export const ITEMS_ANSWER = { items: ITEMS }
+
 export const fp = (n) => String(n).padStart(64, '0')
 
 export function makeTestApp({ geminiResults = [], groqResults = [], countries = {}, cleanResults = [], config = {} } = {}) {

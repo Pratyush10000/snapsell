@@ -129,11 +129,11 @@ describe('listings', () => {
 })
 
 describe('listing indexes and delete failures', () => {
-  it('has the partial unique index on analysis', async () => {
-    const indexes = await Listing.collection.indexes()
-    const unique = indexes.find((i) => i.unique && i.key.analysis === 1)
-    expect(unique.partialFilterExpression).toEqual({ deletedAt: { $type: 'null' } })
-  })
+it('has the partial unique index on analysis and item', async () => {
+  const unique = (await Listing.collection.indexes()).filter((i) => i.unique)
+  expect(unique.map((i) => i.key)).toEqual([{ analysis: 1, item: 1 }])
+  expect(unique[0].partialFilterExpression).toEqual({ deletedAt: { $type: 'null' } })
+})
   it('still answers 204 and keeps the photo when the photo removal fails', async () => {
     const t = makeTestApp(); const { token } = await signUpSeller(t.app)
     const { body: r } = await readPhoto(t.app, token); const { body: l } = await post(t.app, token, { analysisId: r.analysisId, ...ANSWER })

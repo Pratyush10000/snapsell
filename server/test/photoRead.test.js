@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeAll, afterEach, afterAll, vi } from 'vitest'
 import request from 'supertest'
-import { PhotoAnalysis } from '../src/photos/photoAnalysisModel.js'
-import { makeTestApp, signUpSeller, JPEG, ANSWER, fp } from './helpers/testApp.js'
+import mongoose from 'mongoose'
+import { Listing } from '../src/listings/listingModel.js'
+import { PhotoAnalysis, fillMissingModes } from '../src/photos/photoAnalysisModel.js'
+import { makeTestApp, signUpSeller, JPEG, ANSWER, ITEMS, ITEMS_ANSWER, BOTTLE, fp } from './helpers/testApp.js'
 import { startTestDb, clearTestDb, stopTestDb } from './helpers/testDb.js'
 
 beforeAll(startTestDb); afterEach(clearTestDb); afterAll(stopTestDb)
@@ -158,5 +160,121 @@ describe('POST /api/photos/read', () => {
     const { token } = await signUpSeller(t.app)
     await read(t.app, token)
     expect([...(await PhotoAnalysis.findOne()).searchWords]).toEqual([])
+  })
+})
+
+const readMany = (app, token, options) => read(app, token, options).field('mode', 'many')
+const FAKE = 'https://fake.cloudinary.test'
+const closeUp = (crop, n = 1) => ({ thumbUrl: `${FAKE}/s--fake--/${crop}/t_snapsell_thumb/v1/fake/${n}`, fullUrl: `${FAKE}/s--fake--/${crop}/t_snapsell_full/v1/fake/${n}` })
+const NONE = 'We couldn\'t find separate items in this photo. Try "One item" instead.'
+const MANY_FAILED = "We couldn't read this photo. Please try again later, or sell your items one at a time."
+const suggestion = { answer: null, provider: 'gemini', blankFields: [], changedFields: [] }
+
+describe('POST /api/photos/read with several items', () => {
+  it('reads every item with one AI call and returns a card for each', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ITEMS_ANSWER }] }); const { token } = await signUpSeller(t.app)
+    const res = await readMany(t.app, token)
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ analysisId: expect.any(String), mode: 'many', provider: 'gemini', message: null,
+      photo: { thumbUrl: `${FAKE}/t_snapsell_thumb/v1/fake/1`, fullUrl: `${FAKE}/t_snapsell_full/v1/fake/1` },
+      items: [
+        { item: 0, fields: ANSWER, blankFields: [], closeUp: closeUp('c_crop,h_360,w_480,x_160,y_45'), listingId: null },
+        { item: 1, fields: BOTTLE, blankFields: [], closeUp: closeUp('c_crop,h_360,w_360,x_70,y_345'), listingId: null },
+      ] })
+    expect(t.gemini.jobs).toEqual(['many']); expect(t.storage.uploads).toHaveLength(1)
+    const rec = await PhotoAnalysis.findOne()
+    expect(rec).toMatchObject({ mode: 'many', status: 'done', provider: 'gemini', photo: { width: 1000, height: 750 } })
+    expect([...rec.items[0].box]).toEqual([100, 200, 500, 600]); expect([...rec.items[1].searchWords]).toEqual(['bottle', 'flask'])
+  })
+  it('reuses the saved items for the same photo without calling the AI or uploading again', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ITEMS_ANSWER }] }); const { token } = await signUpSeller(t.app)
+    const a = await readMany(t.app, token); const b = await readMany(t.app, token)
+    expect(b.body).toEqual(a.body); expect(t.gemini.calls).toBe(1); expect(t.storage.uploads).toHaveLength(1)
+    expect(JSON.parse(t.logs[1])).toMatchObject({ event: 'photo_read', result: 'items', cached: true })
+  })
+  it('reads the same photo again when the other mode is picked', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ANSWER }, { kind: 'answer', raw: ITEMS_ANSWER }] }); const { token } = await signUpSeller(t.app)
+    const one = await read(t.app, token); const many = await readMany(t.app, token)
+    expect(many.body.analysisId).not.toBe(one.body.analysisId); expect(t.gemini.jobs).toEqual(['one', 'many'])
+    expect(await PhotoAnalysis.countDocuments()).toBe(2)
+  })
+  it('refuses an unknown mode and a third text field', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app)
+    const bad = await read(t.app, token).field('mode', 'all')
+    expect(bad.status).toBe(400); expect(bad.body).toEqual({ error: 'Please upload a photo.' })
+    expect((await readMany(t.app, token).field('other', 'x')).status).toBe(400); expect(t.gemini.calls).toBe(0)
+  })
+  it('says when no items were found, and keeps that answer for the same photo', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: { items: [] } }] }); const { token } = await signUpSeller(t.app)
+    const first = await readMany(t.app, token)
+    expect(first.status).toBe(200); expect(first.body).toMatchObject({ items: [], message: NONE })
+    expect((await readMany(t.app, token)).body.message).toBe(NONE); expect(t.gemini.calls).toBe(1)
+  })
+  it('says when both AIs failed, and tries again next time', async () => {
+    const fail = { kind: 'error', status: 500 }
+    const t = makeTestApp({ geminiResults: [fail, fail], groqResults: [fail, fail] }); const { token } = await signUpSeller(t.app)
+    const res = await readMany(t.app, token)
+    expect(res.status).toBe(200); expect(res.body).toMatchObject({ items: [], provider: null, message: MANY_FAILED })
+    await readMany(t.app, token); expect(t.gemini.calls).toBe(2); expect(t.storage.uploads).toHaveLength(1)
+  })
+  it('refuses a blocked photo, deletes it and never asks Groq', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'blocked' }] }); const { token } = await signUpSeller(t.app)
+    const res = await readMany(t.app, token)
+    expect(res.status).toBe(422); expect(t.storage.removed).toEqual(['fake/1']); expect(t.groq.calls).toBe(0)
+  })
+  it('counts a several-items read as one photo toward the daily limit', async () => {
+    const t = makeTestApp({ config: { SELLER_DAILY_PHOTOS: '1' }, geminiResults: [{ kind: 'answer', raw: ITEMS_ANSWER }] }); const { token } = await signUpSeller(t.app)
+    expect((await readMany(t.app, token, { fingerprint: fp(1) })).status).toBe(200)
+    expect((await readMany(t.app, token, { fingerprint: fp(2) })).status).toBe(429)
+  })
+  it('gives a card without a close-up when the box is missing, bad or too small', async () => {
+    const raw = { items: [{ ...ITEMS[0], box_2d: [0, 0, 40, 40] }, { ...ITEMS[1], box_2d: 'x' }, { ...ITEMS[1], box_2d: undefined }] }
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw }] }); const { token } = await signUpSeller(t.app)
+    const res = await readMany(t.app, token)
+    expect(res.body.items.map((i) => i.closeUp)).toEqual([null, null, null]); expect(res.body.items[1].fields).toEqual(BOTTLE)
+  })
+  it('marks the items that already have a live listing', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ITEMS_ANSWER }] }); const { token, userId } = await signUpSeller(t.app)
+    const first = await readMany(t.app, token)
+    const live = await Listing.create({ ...BOTTLE, seller: userId, analysis: first.body.analysisId, item: 1, aiSuggestion: suggestion })
+    await Listing.create({ ...ANSWER, seller: userId, analysis: first.body.analysisId, item: 0, deletedAt: new Date(), aiSuggestion: suggestion })
+    expect((await readMany(t.app, token)).body.items.map((i) => i.listingId)).toEqual([null, live.id])
+  })
+  it('uploads the photo again for saved items whose photo was removed, with no AI call', async () => {
+    const t = makeTestApp(); const { token, userId } = await signUpSeller(t.app)
+    await PhotoAnalysis.create({ seller: userId, fingerprint: fp(1), mode: 'many', status: 'done', triedAt: new Date(t.clock.now()), photo: null,
+      provider: 'gemini', items: [{ answer: ANSWER, blankFields: [], searchWords: ['desk'], box: [100, 200, 500, 600] }] })
+    const res = await readMany(t.app, token)
+    expect(res.status).toBe(200); expect(t.gemini.calls).toBe(0); expect(t.storage.uploads).toHaveLength(1)
+    expect(res.body.items[0].closeUp).toEqual(closeUp('c_crop,h_360,w_480,x_160,y_45'))
+  })
+  it('logs the mode and the number of items', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ANSWER }, { kind: 'answer', raw: ITEMS_ANSWER }] }); const { token } = await signUpSeller(t.app)
+    await read(t.app, token); await readMany(t.app, token)
+    expect(JSON.parse(t.logs[0])).toMatchObject({ event: 'photo_read', result: 'form', mode: 'one', items: null })
+    expect(JSON.parse(t.logs[1])).toMatchObject({ event: 'photo_read', result: 'items', mode: 'many', items: 2, provider: 'gemini', cached: false })
+  })
+  it('keeps the one-item reply exactly as before, with or without the mode field', async () => {
+    const t = makeTestApp(); const { token } = await signUpSeller(t.app)
+    const keys = ['analysisId', 'blankFields', 'fields', 'message', 'photo', 'provider']
+    expect(Object.keys((await read(t.app, token)).body).sort()).toEqual(keys)
+    expect(Object.keys((await read(t.app, token).field('mode', 'one')).body).sort()).toEqual(keys)
+  })
+})
+
+describe('photo records from before several items', () => {
+  it('get the one-item mode at start-up, and their saved answer is still used', async () => {
+    const t = makeTestApp(); const { token, userId } = await signUpSeller(t.app)
+    const { insertedId } = await PhotoAnalysis.collection.insertOne({ seller: new mongoose.Types.ObjectId(userId), fingerprint: fp(1), status: 'done',
+      triedAt: new Date(t.clock.now()), tries: 1, photo: { publicId: 'fake/9', version: 1 }, answer: ANSWER, blankFields: [], searchWords: [], cleanups: 0 })
+    expect(await fillMissingModes()).toBe(1)
+    expect((await PhotoAnalysis.collection.findOne({ _id: insertedId })).mode).toBe('one')
+    const res = await read(t.app, token)
+    expect(res.status).toBe(200); expect(res.body.analysisId).toBe(String(insertedId))
+    expect(t.gemini.calls).toBe(0); expect(t.storage.uploads).toHaveLength(0); expect(await PhotoAnalysis.countDocuments()).toBe(1)
+  })
+  it('allow one record per photo in each mode', async () => {
+    const unique = (await PhotoAnalysis.collection.indexes()).filter((i) => i.unique)
+    expect(unique.map((i) => i.key)).toEqual([{ seller: 1, fingerprint: 1, mode: 1 }])
   })
 })

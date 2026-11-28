@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import { loadConfig } from './config.js'
 import { connectDb } from './db.js'
 import { createApp } from './app.js'
+import { fillMissingModes } from './photos/photoAnalysisModel.js'
 import { fillMissingWords } from './search/listingWords.js'
 import { createGeminiReader } from './ai/geminiReader.js'
 import { createGroqReader } from './ai/groqReader.js'
@@ -14,6 +15,7 @@ import { createChatHub } from './chat/chatHub.js'
 const config = loadConfig(process.env)
 await connectDb(config.mongoUri)
 await mongoose.syncIndexes()
+await fillMissingModes()
 await fillMissingWords()
 
 const log = (line) => console.log(line)

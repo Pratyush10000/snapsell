@@ -1,7 +1,7 @@
 import mongoose from 'mongoose'
 
 const photoSchema = new mongoose.Schema(
-  { publicId: { type: String, required: true }, version: { type: Number, required: true } },
+  { publicId: { type: String, required: true }, version: { type: Number, required: true }, width: Number, height: Number },
   { _id: false },
 )
 
@@ -12,6 +12,16 @@ const answerSchema = new mongoose.Schema(
     category: String,
     condition: String,
     price: Number,
+  },
+  { _id: false },
+)
+
+const itemSchema = new mongoose.Schema(
+  {
+    answer: { type: answerSchema, default: null },
+    blankFields: { type: [String], default: [] },
+    searchWords: { type: [String], default: [] },
+    box: { type: [Number], default: null },
   },
   { _id: false },
 )
@@ -30,13 +40,20 @@ const photoAnalysisSchema = new mongoose.Schema(
     lastCleanedAt: { type: Date, default: null },
     searchWords: { type: [String], default: [] },
     blankFields: { type: [String], default: [] },
+    mode: { type: String, enum: ['one', 'many'], default: 'one' },
+    items: { type: [itemSchema], default: [] },
     provider: { type: String, enum: ['gemini', 'groq', 'fake', null], default: null },
   },
   { timestamps: true },
 )
 
-photoAnalysisSchema.index({ seller: 1, fingerprint: 1 }, { unique: true })
+photoAnalysisSchema.index({ seller: 1, fingerprint: 1, mode: 1 }, { unique: true })
 photoAnalysisSchema.index({ triedAt: 1 })
 photoAnalysisSchema.index({ lastCleanedAt: 1 })
 
 export const PhotoAnalysis = mongoose.model('PhotoAnalysis', photoAnalysisSchema)
+
+export async function fillMissingModes() {
+  const result = await PhotoAnalysis.updateMany({ mode: { $exists: false } }, { $set: { mode: 'one' } })
+  return result.modifiedCount
+}

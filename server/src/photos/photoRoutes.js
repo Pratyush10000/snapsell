@@ -2,7 +2,7 @@ import express from 'express'
 import { requireAuth } from '../auth/requireAuth.js'
 import { photoLimiter } from '../rateLimits.js'
 import { geminiAllowedFor } from '../geo/country.js'
-import { photoUpload, isJpeg, isFingerprint } from './upload.js'
+import { photoUpload, isJpeg, isFingerprint, isMode, hasOnlyPhotoFields } from './upload.js'
 import { createPhotoReader } from './readPhoto.js'
 import { createPhotoCleaner } from './cleanPhoto.js'
 
@@ -13,6 +13,10 @@ function replyFor(result) {
     case 'form': {
       const { analysisId, fields, blankFields, provider, photo, message } = result
       return [200, { analysisId, fields, blankFields, provider, photo, message }]
+    }
+    case 'items': {
+      const { analysisId, provider, photo, items, message } = result
+      return [200, { analysisId, mode: 'many', provider, photo, items, message }]
     }
     case 'busy':
       return [409, { error: 'This photo is still being read.' }]
@@ -65,7 +69,8 @@ export function photoRoutes({ config, storage, aiRouter, countryOf, now, log, ch
     try {
       const jpeg = req.file?.buffer
       const fingerprint = req.body?.fingerprint
-      if (!isJpeg(jpeg) || !isFingerprint(fingerprint)) return res.status(400).json(BAD_UPLOAD)
+      const mode = req.body?.mode ?? 'one'
+      if (!isJpeg(jpeg) || !isFingerprint(fingerprint) || !hasOnlyPhotoFields(req.body) || !isMode(mode)) return res.status(400).json(BAD_UPLOAD)
 
       const country = countryOf(req.ip ?? '')
       const result = await reader.read({
@@ -73,6 +78,7 @@ export function photoRoutes({ config, storage, aiRouter, countryOf, now, log, ch
         fingerprint,
         jpeg,
         geminiAllowed: geminiAllowedFor(country),
+        mode,
       })
 
       const cloudflareIp = req.get('cf-connecting-ip')
@@ -80,7 +86,9 @@ export function photoRoutes({ config, storage, aiRouter, countryOf, now, log, ch
         JSON.stringify({
           event: 'photo_read',
           result: result.type,
-          provider: result.type === 'form' ? result.provider : null,
+          mode,
+          items: result.type === 'items' ? result.items.length : null,
+          provider: result.type === 'form' || result.type === 'items' ? result.provider : null,
           cached: result.cached === true,
           country,
           ipMatchesCloudflare: cloudflareIp === undefined ? null : req.ip === cloudflareIp,
