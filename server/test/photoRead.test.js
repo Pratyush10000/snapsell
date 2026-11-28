@@ -114,13 +114,19 @@ describe('POST /api/photos/read', () => {
   })
   it('sends visitors outside the Gemini list to Groq only', async () => {
     const t = makeTestApp({ countries: { '81.2.69.160': 'GB' } }); const { token } = await signUpSeller(t.app)
-    const res = await read(t.app, token, { xff: '81.2.69.160' })
+    const res = await read(t.app, token, { xff: '81.2.69.160, 172.70.0.1, 10.10.0.1' })
     expect(res.body.provider).toBe('groq'); expect(t.gemini.calls).toBe(0)
   })
   it('a faked left-most X-Forwarded-For entry does not change the country', async () => {
     const t = makeTestApp({ countries: { '49.36.0.1': 'IN', '81.2.69.160': 'GB' } }); const { token } = await signUpSeller(t.app)
-    const res = await read(t.app, token, { xff: '49.36.0.1, 81.2.69.160' })
+    const res = await read(t.app, token, { xff: '49.36.0.1, 81.2.69.160, 172.70.0.1, 10.10.0.1' })
     expect(res.body.provider).toBe('groq')
+  })
+  it('reads the country from the visitor three hops back, not from the hosting proxies', async () => {
+    const t = makeTestApp({ geminiResults: [{ kind: 'answer', raw: ANSWER }], countries: { '49.36.0.1': 'IN', '172.70.0.1': 'GB', '10.10.0.1': 'GB' } })
+    const { token } = await signUpSeller(t.app)
+    const res = await read(t.app, token, { xff: '49.36.0.1, 172.70.0.1, 10.10.0.1' })
+    expect(res.body.provider).toBe('gemini')
   })
   it('marks the record failed when the upload fails, and uploads again next time', async () => {
     const t = makeTestApp(); const { token } = await signUpSeller(t.app); t.storage.failNextUpload()

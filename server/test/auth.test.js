@@ -62,7 +62,7 @@ describe('sign up and log in', () => {
   })
   it('a faked X-Forwarded-For does not dodge the log-in limit', async () => {
     const tryLogin = (i) => request(app).post('/api/auth/login')
-      .set('X-Forwarded-For', `10.0.0.${i}, 9.9.9.9`).send({ email: 'a@b.co', password: 'wrong-password' })
+      .set('X-Forwarded-For', `10.0.0.${i}, 9.9.9.9, 172.70.0.1, 10.10.0.1`).send({ email: 'a@b.co', password: 'wrong-password' })
     for (let i = 0; i < 20; i++) await tryLogin(i)
     const res = await tryLogin(99)
     expect(res.status).toBe(429); expect(res.body).toEqual({ error: 'Too many tries. Please wait a few minutes.' })
