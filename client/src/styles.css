@@ -12,3 +12,13 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
 .chat-text { white-space: pre-wrap; }
 .chat-list, .chat-messages { list-style: none; padding: 0; }
 .chat-list li, .chat-messages li { display: block; margin: 0 0 0.5rem; }
+
+.item-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.item-card img {
+  max-width: 100%;
+}

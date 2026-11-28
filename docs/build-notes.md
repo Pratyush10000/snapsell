@@ -159,6 +159,15 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **After the free server sleeps.** Render's free server sleeps after 15 minutes with no visitors. An open SnapSell tab with the live connection counts as a visitor, so the server stays awake while someone has the app open. When it restarts or redeploys, the live connection drops. When it comes back, the menu count and the open conversation reload by themselves. A message shows only once, even if it arrives twice (as the send reply and as the live copy), because each message has an id and the page skips ids it already shows.
 - **Interview question:** "What happens if the seller is offline?" The message is saved, their counter goes up, and they see `Messages (1)` the next time they open the app.
 
+## Step 20: One photo, many listings
+
+- **The seller says how many.** The Sell page asks "What's in your photo?". "One item" works exactly as before. With "Several items", one AI call finds up to 10 items and fills in a draft for each, so a shelf photo with 6 items still uses only 1 AI call.
+- **A box around each item.** The AI gives each item a box as four numbers from 0 to 1000 (top, left, bottom, right), so the numbers fit a photo of any size. The server turns the box into pixels, adds a 10% margin, and asks Cloudinary for just that part of the photo. If a box is broken or smaller than 48 pixels, that item uses the whole photo, and the seller can pick the whole photo for any item.
+- **Stored once, cut on request.** The photo is uploaded once. Each close-up is only an address that tells Cloudinary which part to cut. The address is signed, because strict transformations stay on, so nobody else can make Cloudinary cut pictures and use up our free credits.
+- **Each item is its own listing.** The seller posts items one at a time. The database allows one live listing per item of a photo, so a double tap can't post an item twice. Deleting a listing keeps the photo while other listings still show it. Choosing the same photo again shows the same drafts, with the posted ones marked, and makes no new AI call.
+- **No background removal here.** The whole app gets only 3 a day, which can't cover a shelf of items.
+- **Interview question:** "Why are the box numbers from 0 to 1000 and not pixels?" The AI doesn't know the stored photo's size in pixels, and the answer must work at any size. The server multiplies by the photo's real width and height, which Cloudinary gives back when the photo is uploaded.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.

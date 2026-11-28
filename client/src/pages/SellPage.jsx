@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router'
 import { api, errorMessage } from '../api.js'
 import { fingerprintFile } from '../photo/fingerprint.js'
 import { shrinkToJpeg, UnreadablePhotoError } from '../photo/shrink.js'
+import ListingFields from '../sell/ListingFields.jsx'
+import ItemDrafts from '../sell/ItemDrafts.jsx'
 
 export default function SellPage() {
   const [lists, setLists] = useState(null)
@@ -11,6 +13,8 @@ export default function SellPage() {
   const [readError, setReadError] = useState('')
   const [analysisId, setAnalysisId] = useState(null)
   const [photo, setPhoto] = useState(null)
+  const [mode, setMode] = useState('one')
+  const [drafts, setDrafts] = useState(null)
   const [cleanPhoto, setCleanPhoto] = useState(null)
   const [showingClean, setShowingClean] = useState(false)
   const [cleaning, setCleaning] = useState(false)
@@ -43,31 +47,47 @@ export default function SellPage() {
     setForm((old) => ({ ...old, [name]: value }))
   }
 
-  async function handleFile(event) {
-    const file = event.target.files[0]
-    event.target.value = ''
-    if (!file) return
-    setReading(true)
+  function clearPage() {
     setReadError('')
     setNotice('')
     currentId.current = null
     setAnalysisId(null)
     setPhoto(null)
+    setDrafts(null)
     setCleanPhoto(null)
     setShowingClean(false)
     setCleaning(false)
     setCleanError('')
     setPostError('')
     setFieldErrors({})
+  }
+
+  function handleMode(event) {
+    setMode(event.target.value)
+    clearPage()
+  }
+
+  async function handleFile(event) {
+    const file = event.target.files[0]
+    event.target.value = ''
+    if (!file) return
+    setReading(true)
+    clearPage()
     try {
       const fingerprint = await fingerprintFile(file)
       const photo = await shrinkToJpeg(file)
       const formData = new FormData()
       formData.append('fingerprint', fingerprint)
       formData.append('photo', photo, 'photo.jpg')
+      formData.append('mode', mode)
       const result = await api.postForm('/api/photos/read', formData)
       if (!mounted.current) return
-      if (result.ok) {
+      if (result.ok && result.data.mode === 'many') {
+        currentId.current = result.data.analysisId
+        setAnalysisId(result.data.analysisId)
+        setPhoto(result.data.photo)
+        setDrafts(result.data)
+      } else if (result.ok) {
         const { fields } = result.data
         setForm({
           title: fields.title,
@@ -147,23 +167,32 @@ export default function SellPage() {
     setPosting(false)
   }
 
-  const fieldError = (name) => fieldErrors[name] && <p role="alert">{fieldErrors[name]}</p>
-
   return (
     <section>
       <h1>Sell something</h1>
       <p>Photos are read by Google's or Groq's AI. Don't upload photos of people or documents.</p>
+      <fieldset>
+        <legend>What's in your photo?</legend>
+        <label>
+          <input type="radio" name="mode" value="one" checked={mode === 'one'} onChange={handleMode} disabled={reading} />
+          One item
+        </label>
+        <label>
+          <input type="radio" name="mode" value="many" checked={mode === 'many'} onChange={handleMode} disabled={reading} />
+          Several items (a shelf or a room)
+        </label>
+      </fieldset>
       <label htmlFor="photo">Photo</label>
       <input id="photo" type="file" accept="image/*" disabled={reading || !lists} onChange={handleFile} />
       {listsError && (
         <p role="alert">{listsError} <button type="button" onClick={loadLists}>Try again</button></p>
       )}
-      {reading && <p>Reading your photo…</p>}
+      {reading && <p>{mode === 'many' ? 'Finding the items in your photo…' : 'Reading your photo…'}</p>}
       {readError && <p role="alert">{readError}</p>}
       {photo && (
         <img src={showingClean ? cleanPhoto.thumbUrl : photo.thumbUrl} alt="Your photo" onError={handleImageError} />
       )}
-      {analysisId && photo && !showingClean && (
+      {analysisId && photo && !drafts && !showingClean && (
         <button type="button" onClick={handleRemoveBackground} disabled={cleaning || posting}>Remove background</button>
       )}
       {showingClean && (
@@ -171,30 +200,13 @@ export default function SellPage() {
       )}
       {cleaning && <p>Removing background…</p>}
       {cleanError && <p role="alert">{cleanError}</p>}
-      {analysisId && lists && (
+      {drafts && lists && (
+        <ItemDrafts key={analysisId} analysisId={analysisId} photo={photo} items={drafts.items} message={drafts.message} lists={lists} />
+      )}
+      {analysisId && lists && !drafts && (
         <form onSubmit={handleSubmit}>
           {notice && <p>{notice}</p>}
-          <label htmlFor="title">Title</label>
-          <input id="title" value={form.title} onChange={(e) => change('title', e.target.value)} />
-          {fieldError('title')}
-          <label htmlFor="description">Description</label>
-          <textarea id="description" value={form.description} onChange={(e) => change('description', e.target.value)} />
-          {fieldError('description')}
-          <label htmlFor="category">Category</label>
-          <select id="category" value={form.category} onChange={(e) => change('category', e.target.value)}>
-            <option value="">Choose…</option>
-            {lists.categories.map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
-          {fieldError('category')}
-          <label htmlFor="condition">Condition</label>
-          <select id="condition" value={form.condition} onChange={(e) => change('condition', e.target.value)}>
-            <option value="">Choose…</option>
-            {lists.conditions.map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
-          {fieldError('condition')}
-          <label htmlFor="price">Price ₹</label>
-          <input id="price" type="number" value={form.price} onChange={(e) => change('price', e.target.value)} />
-          {fieldError('price')}
+          <ListingFields form={form} lists={lists} fieldErrors={fieldErrors} onChange={change} />
           {postError && <p role="alert">{postError}</p>}
           <button type="submit" disabled={posting || cleaning}>Post listing</button>
         </form>
