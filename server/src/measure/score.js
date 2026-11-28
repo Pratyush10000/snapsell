@@ -7,6 +7,11 @@ export function scoreCategories(rows) {
   return { total: rows.length, correct, percent: percentOf(correct, rows.length) }
 }
 
+export function scoreCategoriesFair(rows) {
+  const correct = rows.filter((r) => r.actual && (r.actual === r.expected || (r.alsoAccepted || []).includes(r.actual))).length
+  return { total: rows.length, correct, percent: percentOf(correct, rows.length) }
+}
+
 export function scoreItemCounts(rows) {
   const misses = rows.map((r) => Math.abs(r.expected - (Number.isInteger(r.actual) ? r.actual : 0)))
   const total = rows.length
@@ -20,7 +25,7 @@ export function scoreItemCounts(rows) {
 }
 
 export function fieldsKept(listings) {
-  const read = listings.filter((l) => l.aiSuggestion?.provider)
+  const read = listings.filter((l) => ['gemini', 'groq'].includes(l.aiSuggestion?.provider))
   let allFilled = 0
   let allKept = 0
   const fields = FIELDS.map((field) => {

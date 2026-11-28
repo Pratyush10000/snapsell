@@ -40,6 +40,15 @@
     "license": "CC0"
   },
   {
+    "file": "measure/photos/desk-books-laptop.jpg",
+    "kind": "many",
+    "items": 6,
+    "itemsNote": "laptop, row of books, open book, spiral notepad, set of pencils, smartphone",
+    "note": "Multi-item photo: laptop, row of books, open book, spiral notepad, set of pencils, smartphone",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Books,_pencils,_laptop,_and_iphone_on_a_desk_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
     "file": "measure/photos/smartphone-apps.jpg",
     "kind": "one",
     "category": "Mobiles & Tablets",
@@ -77,6 +86,15 @@
     "category": "Clothing & Footwear",
     "note": "Cream embroidered women's shirt on a hanger",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Womens_orvis_shirt_white.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/desk-nikon-camera.jpg",
+    "kind": "many",
+    "items": 6,
+    "itemsNote": "Nikon film camera, red notebook, pen, keyboard, mouse, desktop monitor",
+    "note": "Multi-item photo: Nikon film camera, red notebook, pen, keyboard, mouse, desktop monitor",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Camera_-_Desk_-_Computer_-_Notepad_-_Life_(Unsplash).jpg",
     "license": "CC0"
   },
   {
@@ -120,6 +138,15 @@
     "license": "CC0"
   },
   {
+    "file": "measure/photos/desk-monitor-setup.jpg",
+    "kind": "many",
+    "items": 7,
+    "itemsNote": "monitor, keyboard, mouse, pen, small phone, stack of books, laptop (partly in frame)",
+    "note": "Multi-item photo: monitor, keyboard, mouse, pen, small phone, stack of books, laptop (partly in frame)",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Desk_Setup_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
     "file": "measure/photos/worn-football.jpg",
     "kind": "one",
     "category": "Sports & Fitness",
@@ -160,6 +187,15 @@
     "license": "CC0"
   },
   {
+    "file": "measure/photos/clothes-flatlay.jpg",
+    "kind": "many",
+    "items": 6,
+    "itemsNote": "pair of leather boots, belt, grey trousers, sunglasses, folded sweater, wristwatch",
+    "note": "Multi-item photo: pair of leather boots, belt, grey trousers, sunglasses, folded sweater, wristwatch",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Clothing_flatlay_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
     "file": "measure/photos/bike-rear-rack.jpg",
     "kind": "one",
     "category": "Cycles & Vehicle Parts",
@@ -181,7 +217,10 @@
     "category": "Other",
     "note": "Black wristwatch with a quilted leather strap",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Generic_analog_watch.jpg",
-    "license": "CC0"
+    "license": "CC0",
+    "alsoAccepted": [
+      "Clothing & Footwear"
+    ]
   },
   {
     "file": "measure/photos/pocket-watch.jpg",
@@ -189,7 +228,10 @@
     "category": "Other",
     "note": "Open brass pocket watch with chain on a blue cloth",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Antique_pocket_watch_(Unsplash).jpg",
-    "license": "CC0"
+    "license": "CC0",
+    "alsoAccepted": [
+      "Clothing & Footwear"
+    ]
   },
   {
     "file": "measure/photos/terracotta-plant-pots.jpg",
@@ -197,51 +239,10 @@
     "category": "Other",
     "note": "Three terracotta pots with striped succulents",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Potted_Succulents_(Unsplash).jpg",
-    "license": "CC0"
-  },
-  {
-    "file": "measure/photos/red-umbrella.jpg",
-    "kind": "one",
-    "category": "Other",
-    "note": "Red umbrella held over a person seen from behind (silhouette, no face)",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Red_(Unsplash).jpg",
-    "license": "CC0"
-  },
-  {
-    "file": "measure/photos/desk-books-laptop.jpg",
-    "kind": "many",
-    "items": 6,
-    "itemsNote": "laptop, row of books, open book, spiral notepad, set of pencils, smartphone",
-    "note": "Multi-item photo: laptop, row of books, open book, spiral notepad, set of pencils, smartphone",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Books,_pencils,_laptop,_and_iphone_on_a_desk_(Unsplash).jpg",
-    "license": "CC0"
-  },
-  {
-    "file": "measure/photos/desk-nikon-camera.jpg",
-    "kind": "many",
-    "items": 6,
-    "itemsNote": "Nikon film camera, red notebook, pen, keyboard, mouse, desktop monitor",
-    "note": "Multi-item photo: Nikon film camera, red notebook, pen, keyboard, mouse, desktop monitor",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Camera_-_Desk_-_Computer_-_Notepad_-_Life_(Unsplash).jpg",
-    "license": "CC0"
-  },
-  {
-    "file": "measure/photos/desk-monitor-setup.jpg",
-    "kind": "many",
-    "items": 7,
-    "itemsNote": "monitor, keyboard, mouse, pen, small phone, stack of books, laptop (partly in frame)",
-    "note": "Multi-item photo: monitor, keyboard, mouse, pen, small phone, stack of books, laptop (partly in frame)",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Desk_Setup_(Unsplash).jpg",
-    "license": "CC0"
-  },
-  {
-    "file": "measure/photos/clothes-flatlay.jpg",
-    "kind": "many",
-    "items": 6,
-    "itemsNote": "pair of leather boots, belt, grey trousers, sunglasses, folded sweater, wristwatch",
-    "note": "Multi-item photo: pair of leather boots, belt, grey trousers, sunglasses, folded sweater, wristwatch",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Clothing_flatlay_(Unsplash).jpg",
-    "license": "CC0"
+    "license": "CC0",
+    "alsoAccepted": [
+      "Home & Kitchen"
+    ]
   },
   {
     "file": "measure/photos/camera-cup-notebook.jpg",
@@ -253,31 +254,15 @@
     "license": "CC0"
   },
   {
-    "file": "measure/photos/shelf-plants-shakers.jpg",
-    "kind": "many",
-    "items": 4,
-    "itemsNote": "two potted plants, salt shaker, pepper shaker",
-    "note": "Multi-item photo: two potted plants, salt shaker, pepper shaker",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Plants_on_wooden_shelf_(Unsplash).jpg",
-    "license": "CC0"
-  },
-  {
-    "file": "measure/photos/radio-shelves.jpg",
-    "kind": "many",
-    "items": 8,
-    "itemsNote": "rotary telephone, red Mullard radio, wooden Hoffman radio, Sonax radio, Nord-son radio, small wooden radio, tea tin, iron",
-    "note": "Multi-item photo: rotary telephone, red Mullard radio, wooden Hoffman radio, Sonax radio, Nord-son radio, small wooden radio, tea tin, iron",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Old_radio_collection_(Unsplash).jpg",
-    "license": "CC0"
-  },
-  {
-    "file": "measure/photos/desk-typewriter.jpg",
-    "kind": "many",
-    "items": 3,
-    "itemsNote": "teal typewriter, patterned notebook, potted plant",
-    "note": "Multi-item photo: teal typewriter, patterned notebook, potted plant",
-    "sourcePage": "https://commons.wikimedia.org/wiki/File:Desk_Top_(Unsplash).jpg",
-    "license": "CC0"
+    "file": "measure/photos/red-umbrella.jpg",
+    "kind": "one",
+    "category": "Other",
+    "note": "Red umbrella held over a person seen from behind (silhouette, no face)",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Red_(Unsplash).jpg",
+    "license": "CC0",
+    "alsoAccepted": [
+      "Clothing & Footwear"
+    ]
   },
   {
     "file": "server/seed/photos/table-lamp.jpg",
@@ -293,7 +278,10 @@
     "category": "Furniture",
     "note": "Wooden study table",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Laptop_on_desk_book_stacks_%28Unsplash%29.jpg",
-    "license": "CC0"
+    "license": "CC0",
+    "alsoAccepted": [
+      "Electronics"
+    ]
   },
   {
     "file": "server/seed/photos/study-table-metal.jpg",
@@ -301,7 +289,10 @@
     "category": "Furniture",
     "note": "Study table with metal legs",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Japanese_Desk_%28Unsplash%29.jpg",
-    "license": "CC0"
+    "license": "CC0",
+    "alsoAccepted": [
+      "Electronics"
+    ]
   },
   {
     "file": "server/seed/photos/study-table-simple.jpg",
@@ -309,6 +300,18 @@
     "category": "Furniture",
     "note": "Simple study table",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Desktop_Workspace_%28Unsplash%29.jpg",
+    "license": "CC0",
+    "alsoAccepted": [
+      "Electronics"
+    ]
+  },
+  {
+    "file": "measure/photos/shelf-plants-shakers.jpg",
+    "kind": "many",
+    "items": 4,
+    "itemsNote": "two potted plants, salt shaker, pepper shaker",
+    "note": "Multi-item photo: two potted plants, salt shaker, pepper shaker",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Plants_on_wooden_shelf_(Unsplash).jpg",
     "license": "CC0"
   },
   {
@@ -352,6 +355,15 @@
     "license": "CC0"
   },
   {
+    "file": "measure/photos/radio-shelves.jpg",
+    "kind": "many",
+    "items": 8,
+    "itemsNote": "rotary telephone, red Mullard radio, wooden Hoffman radio, Sonax radio, Nord-son radio, small wooden radio, tea tin, iron",
+    "note": "Multi-item photo: rotary telephone, red Mullard radio, wooden Hoffman radio, Sonax radio, Nord-son radio, small wooden radio, tea tin, iron",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Old_radio_collection_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
     "file": "server/seed/photos/shoes.jpg",
     "kind": "one",
     "category": "Clothing & Footwear",
@@ -390,6 +402,15 @@
     "note": "Mountain bike, 26 inch",
     "sourcePage": "https://commons.wikimedia.org/wiki/File:Bike_057.jpg",
     "license": "Public domain"
+  },
+  {
+    "file": "measure/photos/desk-typewriter.jpg",
+    "kind": "many",
+    "items": 3,
+    "itemsNote": "teal typewriter, patterned notebook, potted plant",
+    "note": "Multi-item photo: teal typewriter, patterned notebook, potted plant",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Desk_Top_(Unsplash).jpg",
+    "license": "CC0"
   },
   {
     "file": "server/seed/photos/guitar.jpg",

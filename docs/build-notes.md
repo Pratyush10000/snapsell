@@ -195,13 +195,14 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Its limit.** One visitor can still use the day's whole AI allowance by making about 6 guests, just as with sign-ups, and the 10-an-hour count starts again whenever the server restarts.
 - **Interview question:** "Why make a new guest for every visitor instead of one demo account?" With one shared account, everyone would see each other's private chats, and nobody could clean up safely. With one guest each, chats stay private and everything a guest adds can be removed after a day.
 
-## Step 24: Measuring
+## Step 24: Measuring the AI
 
-- **The photo set.** About 50 photos with known answers, all CC0 or public domain, live in `measure/`. `measure/answers.json` holds the right answer for each photo, and `measure/CREDITS.md` says where each one came from.
-- **What is scored.** For one-item photos: the category is right or wrong. For several-items photos: how many items the AI found, counted as exact and as within one. Also: how many AI-filled fields real sellers kept without editing, read from the real listings.
-- **How to run it.** `cd server && npm run measure` sends every photo to the AI, which costs about 50 AI calls of the day's free allowance, and writes `measure/results.md`. `npm run fields-kept` reads the real listings and prints one line for each field.
+- **What it is.** 49 photos with known answers. 34 are in `measure/photos/`, and 15 are the app's own sample photos in `server/seed/photos/`. They are clean stock photos, so real seller photos may score a little lower.
+- **What is scored.** The category, as a strict score and a fair score. The fair score lets 7 photos that honestly fit two categories accept either one. The item counts, scored exactly and within one. The counting rule: each separate thing a seller would list, a set kept together counts as one, and furniture or parts of the room in the background don't count. A photo with no answer counts as wrong.
+- **How to run it.** `cd server && npm run measure`. It always uses the real AIs, even when `AI_MODE=fake`. It takes about 25 minutes, because Groq's free plan reads about 3 photos a minute. It uses most of the day's free Gemini allowance (about 20 photos) and about 30 of Groq's, so run it on a quiet day. It stops by itself after 3 photos in a row get no answer, and the results file says which AI answered each photo.
+- **Fields kept.** `npm run fields-kept` shows how many AI-filled fields sellers kept. It counts only listings read by Gemini or Groq, in the database named in `server/.env`. A real number needs real sellers on the live database.
 - First results: see measure/results.md.
-- **Interview question:** "How do you know the AI is any good?" I did not guess. I made a set of photos with known answers and measured it. Counting items is hard, so I score both "exact" and "within one" item.
+- **Interview question:** "How do you know the AI is any good?" A fixed set of 49 photos with known answers. A strict score and a fair score for the category, and exact and within one for item counts, so a judgement call doesn't count as an AI mistake.
 
 ## Runbook: going live and keeping it up
 
