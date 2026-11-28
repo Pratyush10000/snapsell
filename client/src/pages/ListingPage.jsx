@@ -52,7 +52,7 @@ export default function ListingPage() {
     else setChatError(errorMessage(result))
   }
 
-  if (!listing) return <p className="loading">{message}</p>
+  if (!listing) return message === 'Loading…' ? <p className="loading">{message}</p> : <p role="alert">{message}</p>
   const priceCheck = listing.priceCheck
   return (
     <article className="listing">

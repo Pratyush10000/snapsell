@@ -24,11 +24,8 @@ export default function Layout({ children }) {
               <NavLink to="/messages">
                 Messages
                 {unreadCount > 0 && ' '}
-                {unreadCount > 0 && (
-                  <span className="count-badge">
-                    <span className="visually-hidden">(</span>{unreadCount}<span className="visually-hidden">)</span>
-                  </span>
-                )}
+                {unreadCount > 0 && <span className="visually-hidden">({unreadCount})</span>}
+                {unreadCount > 0 && <span className="count-badge" aria-hidden="true">{unreadCount}</span>}
               </NavLink>
             )}
           </nav>

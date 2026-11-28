@@ -190,11 +190,11 @@ export default function SellPage() {
         <div className="mode-options">
           <label>
             <input type="radio" name="mode" value="one" checked={mode === 'one'} onChange={handleMode} disabled={reading} />
-            One item
+            <span>One item</span>
           </label>
           <label>
             <input type="radio" name="mode" value="many" checked={mode === 'many'} onChange={handleMode} disabled={reading} />
-            Several items (a shelf or a room)
+            <span>Several items (a shelf or a room)</span>
           </label>
         </div>
       </fieldset>

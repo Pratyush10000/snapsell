@@ -28,6 +28,7 @@
   --muted: #565c70;
   --line: #dce0e8;
   --line-strong: #c3c9d6;
+  --field-line: #8a91a3;
   --wash: #f4f5f8;
   --paper: #ffffff;
   --blue: #2a44a8;
@@ -65,6 +66,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header) + 16px);
 }
 
 body {
@@ -74,6 +76,7 @@ body {
   line-height: 1.5;
   color: var(--ink);
   background: var(--paper);
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -152,7 +155,7 @@ button,
   white-space: nowrap;
   cursor: pointer;
   background: var(--paper);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--field-line);
   border-radius: 999px;
 }
 
@@ -190,7 +193,7 @@ a.button-primary:hover {
   padding: 0 14px;
   font-size: 15px;
   color: var(--danger);
-  border-color: #e9b4af;
+  border-color: var(--danger);
 }
 
 .button-danger:hover:not(:disabled) {
@@ -214,6 +217,7 @@ a.button-primary:hover {
 
 .link-button:hover:not(:disabled) {
   color: var(--blue-dark);
+  text-decoration-line: underline;
   text-decoration-thickness: 2px;
 }
 
@@ -232,7 +236,7 @@ textarea {
   font: inherit;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--field-line);
   border-radius: var(--radius-field);
 }
 
@@ -252,8 +256,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   border-color: var(--blue);
-  outline: 3px solid rgb(42 68 168 / 0.3);
-  outline-offset: 0;
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
 }
 
 [aria-invalid='true'] {
@@ -465,6 +469,7 @@ input[type='checkbox'] {
 
 .site-account .link-button:hover:not(:disabled) {
   color: var(--blue);
+  text-decoration-line: none;
 }
 
 .guest-banner {
@@ -836,6 +841,7 @@ input[type='checkbox'] {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
+  overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -987,6 +993,12 @@ input[type='checkbox'] {
 .mode-options label {
   position: relative;
   display: flex;
+  cursor: pointer;
+}
+
+.mode-options span {
+  display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   min-height: 42px;
@@ -995,13 +1007,13 @@ input[type='checkbox'] {
   line-height: 1.2;
   color: var(--muted);
   text-align: center;
-  cursor: pointer;
   border-radius: 999px;
 }
 
 .mode-options input {
   position: absolute;
   inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   margin: 0;
@@ -1009,20 +1021,30 @@ input[type='checkbox'] {
   opacity: 0;
 }
 
-.mode-options label:has(input:checked) {
+.mode-options input:checked + span {
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgb(27 34 64 / 0.12);
+  box-shadow: inset 0 0 0 2px var(--blue);
 }
 
-.mode-options label:has(input:focus-visible) {
+.mode-options input:focus-visible + span {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
 
-.mode-options label:has(input:disabled) {
+.mode-options input:disabled {
   cursor: not-allowed;
+}
+
+.mode-options input:disabled + span {
   opacity: 0.6;
+}
+
+@media (forced-colors: active) {
+  .mode-options input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 .photo-pick {
@@ -1053,7 +1075,7 @@ input[type='checkbox'] {
   color: var(--ink);
   text-align: center;
   background: var(--paper);
-  border: 2px dashed var(--line-strong);
+  border: 2px dashed var(--field-line);
   border-radius: var(--radius-panel);
 }
 
@@ -1322,6 +1344,7 @@ input[type='checkbox'] {
 .chat-row-title {
   grid-area: title;
   font-size: 17px;
+  overflow-wrap: anywhere;
 }
 
 .chat-row-with {
@@ -1360,6 +1383,7 @@ input[type='checkbox'] {
   display: grid;
   gap: 6px;
   margin-bottom: 18px;
+  overflow-wrap: anywhere;
 }
 
 .chat-head h1 {
@@ -1485,6 +1509,7 @@ input[type='checkbox'] {
 
 .chat-composer textarea {
   display: block;
+  font-size: 16px;
   min-height: 52px;
   max-height: 180px;
   border-radius: 18px;
@@ -1617,11 +1642,16 @@ input[type='checkbox'] {
     grid-template-columns: minmax(0, 1fr);
     gap: 40px;
   }
+
+  .hero-example {
+    max-width: 440px;
+  }
 }
 
 @media (max-width: 720px) {
   :root {
     --gutter: 16px;
+    --header: 92px;
   }
 
   h1 {
@@ -1655,7 +1685,12 @@ input[type='checkbox'] {
   }
 
   .site-account .who {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .page {
@@ -1736,6 +1771,12 @@ input[type='checkbox'] {
 @media (max-width: 420px) {
   .hero-photo {
     width: 78%;
+  }
+
+  .hero-photo .tag {
+    top: 14px;
+    bottom: auto;
+    left: 14px;
   }
 
   .hero-fields {
