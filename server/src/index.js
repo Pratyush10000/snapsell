@@ -25,8 +25,6 @@ const gemini = config.aiMode === 'real' ? createGeminiReader(config.gemini) : cr
 const groq = config.aiMode === 'real' ? createGroqReader(config.groq) : createFakeReader({ name: 'fake' })
 const aiRouter = createAiRouter({ gemini, groq, now: Date.now, log })
 const storage = createCloudinaryStorage(config.cloudinary)
-await runGuestCleanup({ now: Date.now, storage, log })
-await runSampleSeed({ storage, now: Date.now, log })
 setInterval(() => runGuestCleanup({ now: Date.now, storage, log }), 60 * 60 * 1000).unref()
 const countryOf = createCountryLookup({ isProduction: config.isProduction })
 
@@ -37,3 +35,4 @@ const server = app.listen(config.port, () => {
   console.log(`SnapSell server listening on port ${config.port}`)
 })
 chatHub.attach(server)
+runGuestCleanup({ now: Date.now, storage, log }).then(() => runSampleSeed({ storage, now: Date.now, log }))
