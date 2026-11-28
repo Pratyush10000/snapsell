@@ -1,0 +1,410 @@
+[
+  {
+    "file": "measure/photos/leather-sofa.jpg",
+    "kind": "one",
+    "category": "Furniture",
+    "note": "Black tufted leather sofa in a living room",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Couch-furniture-living-room-sofa_(24300293356).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/crt-television.jpg",
+    "kind": "one",
+    "category": "Electronics",
+    "note": "Old Panasonic CRT television with built-in VCR",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Combo_television_unit_TC-21SV10S.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/canon-camera.jpg",
+    "kind": "one",
+    "category": "Electronics",
+    "note": "Canon DSLR camera with lens on a wooden table",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Canon_Camera_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/surface-tablet.jpg",
+    "kind": "one",
+    "category": "Mobiles & Tablets",
+    "note": "Silver tablet on a kickstand with a stylus pen",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Hybrid_tablet_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/basic-phone.jpg",
+    "kind": "one",
+    "category": "Mobiles & Tablets",
+    "note": "Basic keypad mobile phone, low resolution close-up",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Coral180_telephone_mobile_monobloc.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/smartphone-apps.jpg",
+    "kind": "one",
+    "category": "Mobiles & Tablets",
+    "note": "Smartphone lying in the dark showing its app screen",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Samsung_Galaxy_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/notebook-stack.jpg",
+    "kind": "one",
+    "category": "Books & Stationery",
+    "note": "Stack of four coloured notebooks",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Notebooks-cambridge_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/diary-and-pen.jpg",
+    "kind": "one",
+    "category": "Books & Stationery",
+    "note": "Brown pocket diary with a silver pen and binder clip",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Leather_notebook_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/hardcover-book.jpg",
+    "kind": "one",
+    "category": "Books & Stationery",
+    "note": "Closed hardcover book with a linen cover on a wooden table",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Hardcover_book_on_a_table_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/cream-shirt.jpg",
+    "kind": "one",
+    "category": "Clothing & Footwear",
+    "note": "Cream embroidered women's shirt on a hanger",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Womens_orvis_shirt_white.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/navy-sneakers.jpg",
+    "kind": "one",
+    "category": "Clothing & Footwear",
+    "note": "Navy canvas sneakers on feet in rolled jeans (legs only)",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Simple_Sneakers_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/pink-running-shoes.jpg",
+    "kind": "one",
+    "category": "Clothing & Footwear",
+    "note": "Pink and purple Nike running shoe on feet (legs only)",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Womens_pink_running_shoes_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/blue-iron-kettle.jpg",
+    "kind": "one",
+    "category": "Home & Kitchen",
+    "note": "Blue cast iron teapot kettle seen from above, with herbs in the strainer",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Blue_kettle_filled_with_herbs_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/stand-mixer.jpg",
+    "kind": "one",
+    "category": "Home & Kitchen",
+    "note": "Old cream stand mixer with a bowl",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Old_Moulinex_mixer.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/adidas-football.jpg",
+    "kind": "one",
+    "category": "Sports & Fitness",
+    "note": "Adidas football on a grass pitch",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Adidas_soccer_ball_on_a_grass_pitch_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/worn-football.jpg",
+    "kind": "one",
+    "category": "Sports & Fitness",
+    "note": "Worn football on artificial grass with fallen leaves",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Football_on_fall_ground_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/dumbbells.jpg",
+    "kind": "one",
+    "category": "Sports & Fitness",
+    "note": "Pair of old iron 8 kg dumbbells",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Pair_of_8kg_dumbbells_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/vintage-pram.jpg",
+    "kind": "one",
+    "category": "Toys & Baby",
+    "note": "Pink vintage baby pram (a mannequin dress is visible behind)",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Stroller_or_pram_pic1.JPG",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/blue-teddy-bear.jpg",
+    "kind": "one",
+    "category": "Toys & Baby",
+    "note": "Large blue teddy bear in a yellow t-shirt and hat",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Teddy_bear..blue.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/building-bricks.jpg",
+    "kind": "one",
+    "category": "Toys & Baby",
+    "note": "Tray of sorted plastic building bricks and gears",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Lego_WeDo_2.0_Bricks.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/car-spare-wheel.jpg",
+    "kind": "one",
+    "category": "Cycles & Vehicle Parts",
+    "note": "Spare wheel with white-wall tyre and Ford hub cap on an old car",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Antique_car_spare_wheel_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/bike-rear-rack.jpg",
+    "kind": "one",
+    "category": "Cycles & Vehicle Parts",
+    "note": "Bicycle rear luggage rack with a red reflector",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Bike_Seat_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/road-bike-wheels.jpg",
+    "kind": "one",
+    "category": "Cycles & Vehicle Parts",
+    "note": "Road bike front wheel with yellow-wall tyre, more wheels blurred behind",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Bicycle_Tires_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/analog-wristwatch.jpg",
+    "kind": "one",
+    "category": "Other",
+    "note": "Black wristwatch with a quilted leather strap",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Generic_analog_watch.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/pocket-watch.jpg",
+    "kind": "one",
+    "category": "Other",
+    "note": "Open brass pocket watch with chain on a blue cloth",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Antique_pocket_watch_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/terracotta-plant-pots.jpg",
+    "kind": "one",
+    "category": "Other",
+    "note": "Three terracotta pots with striped succulents",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Potted_Succulents_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/red-umbrella.jpg",
+    "kind": "one",
+    "category": "Other",
+    "note": "Red umbrella held over a person seen from behind (silhouette, no face)",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Red_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/desk-books-laptop.jpg",
+    "kind": "many",
+    "items": 6,
+    "itemsNote": "laptop, row of books, open book, spiral notepad, set of pencils, smartphone",
+    "note": "Multi-item photo: laptop, row of books, open book, spiral notepad, set of pencils, smartphone",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Books,_pencils,_laptop,_and_iphone_on_a_desk_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/desk-nikon-camera.jpg",
+    "kind": "many",
+    "items": 6,
+    "itemsNote": "Nikon film camera, red notebook, pen, keyboard, mouse, desktop monitor",
+    "note": "Multi-item photo: Nikon film camera, red notebook, pen, keyboard, mouse, desktop monitor",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Camera_-_Desk_-_Computer_-_Notepad_-_Life_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/desk-monitor-setup.jpg",
+    "kind": "many",
+    "items": 7,
+    "itemsNote": "monitor, keyboard, mouse, pen, small phone, stack of books, laptop (partly in frame)",
+    "note": "Multi-item photo: monitor, keyboard, mouse, pen, small phone, stack of books, laptop (partly in frame)",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Desk_Setup_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/clothes-flatlay.jpg",
+    "kind": "many",
+    "items": 6,
+    "itemsNote": "pair of leather boots, belt, grey trousers, sunglasses, folded sweater, wristwatch",
+    "note": "Multi-item photo: pair of leather boots, belt, grey trousers, sunglasses, folded sweater, wristwatch",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Clothing_flatlay_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/camera-cup-notebook.jpg",
+    "kind": "many",
+    "items": 3,
+    "itemsNote": "vintage camera, coffee cup, patterned notebook",
+    "note": "Multi-item photo: vintage camera, coffee cup, patterned notebook",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Camera,_coaster_and_coffee_in_flatlay_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/shelf-plants-shakers.jpg",
+    "kind": "many",
+    "items": 4,
+    "itemsNote": "two potted plants, salt shaker, pepper shaker",
+    "note": "Multi-item photo: two potted plants, salt shaker, pepper shaker",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Plants_on_wooden_shelf_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/radio-shelves.jpg",
+    "kind": "many",
+    "items": 8,
+    "itemsNote": "rotary telephone, red Mullard radio, wooden Hoffman radio, Sonax radio, Nord-son radio, small wooden radio, tea tin, iron",
+    "note": "Multi-item photo: rotary telephone, red Mullard radio, wooden Hoffman radio, Sonax radio, Nord-son radio, small wooden radio, tea tin, iron",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Old_radio_collection_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "measure/photos/desk-typewriter.jpg",
+    "kind": "many",
+    "items": 3,
+    "itemsNote": "teal typewriter, patterned notebook, potted plant",
+    "note": "Multi-item photo: teal typewriter, patterned notebook, potted plant",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Desk_Top_(Unsplash).jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/table-lamp.jpg",
+    "kind": "one",
+    "category": "Home & Kitchen",
+    "note": "Adjustable desk lamp",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Laptop_and_lamp_on_table_%28Unsplash%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/study-table-wooden.jpg",
+    "kind": "one",
+    "category": "Furniture",
+    "note": "Wooden study table",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Laptop_on_desk_book_stacks_%28Unsplash%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/study-table-metal.jpg",
+    "kind": "one",
+    "category": "Furniture",
+    "note": "Study table with metal legs",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Japanese_Desk_%28Unsplash%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/study-table-simple.jpg",
+    "kind": "one",
+    "category": "Furniture",
+    "note": "Simple study table",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Desktop_Workspace_%28Unsplash%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/office-chair.jpg",
+    "kind": "one",
+    "category": "Furniture",
+    "note": "Office chair with wheels",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Prototype_ergonomic_office_chair,_V&A_London.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/laptop.jpg",
+    "kind": "one",
+    "category": "Electronics",
+    "note": "Laptop, 8 GB RAM",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:A_laptop_on_the_wooden_table_%282,_Pixabay%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/headphones.jpg",
+    "kind": "one",
+    "category": "Electronics",
+    "note": "Over-ear headphones",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Headphones_on_wood_in_black_and_white_%28Unsplash%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/smartphone.jpg",
+    "kind": "one",
+    "category": "Mobiles & Tablets",
+    "note": "Android smartphone, 32 GB",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Xiaomi_Redmi_A1+_front.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/books.jpg",
+    "kind": "one",
+    "category": "Books & Stationery",
+    "note": "Set of reference books",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Books_in_stack_with_lamps_%28Unsplash%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/shoes.jpg",
+    "kind": "one",
+    "category": "Clothing & Footwear",
+    "note": "High-top sneakers, size 9",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Adidas_Top_Ten.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/pressure-cooker.jpg",
+    "kind": "one",
+    "category": "Home & Kitchen",
+    "note": "Pressure cooker, 5 litre",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Pressure_cooker2.JPG",
+    "license": "Public domain"
+  },
+  {
+    "file": "server/seed/photos/dumbbells.jpg",
+    "kind": "one",
+    "category": "Sports & Fitness",
+    "note": "Pair of iron dumbbells",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Pair_of_8kg_dumbbells_%28Unsplash%29.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/toy-car.jpg",
+    "kind": "one",
+    "category": "Toys & Baby",
+    "note": "Ride-on toy car for kids",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Red_car_toy.jpg",
+    "license": "CC0"
+  },
+  {
+    "file": "server/seed/photos/bicycle.jpg",
+    "kind": "one",
+    "category": "Cycles & Vehicle Parts",
+    "note": "Mountain bike, 26 inch",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Bike_057.jpg",
+    "license": "Public domain"
+  },
+  {
+    "file": "server/seed/photos/guitar.jpg",
+    "kind": "one",
+    "category": "Other",
+    "note": "Acoustic guitar",
+    "sourcePage": "https://commons.wikimedia.org/wiki/File:Fender_California_Series_Acoustic_Guitar_%28serial_no._CSC10001615%29_%282018-04-26_13.21.46_Piqsels.com_id_olkmb%29.jpg",
+    "license": "CC0"
+  }
+]
