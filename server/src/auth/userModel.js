@@ -7,6 +7,7 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, required: true, select: false },
     isAdult: { type: Boolean, required: true },
     isGuest: { type: Boolean, default: false },
+    guestClearedAt: { type: Date, default: null },
   },
   { timestamps: true },
 )
