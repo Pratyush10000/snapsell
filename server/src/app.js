@@ -8,7 +8,7 @@ import { listingRoutes } from './listings/listingRoutes.js'
 import { chatRoutes } from './chat/chatRoutes.js'
 import { CATEGORIES, CONDITIONS } from './listings/listingRules.js'
 
-export function createApp({ config, storage, aiRouter, countryOf, now = Date.now, checkCleanedPhoto = createCleanChecker(), chatHub = { sendToUser() {} }, log = (line) => console.log(line) }) {
+export function createApp({ config, storage, aiRouter, countryOf, now = Date.now, checkCleanedPhoto = createCleanChecker(), chatHub = { sendToUser() {} }, log = (line) => console.log(line), schedule = setTimeout }) {
   const app = express()
   app.set('trust proxy', 1)
   app.use(cors({ origin: [config.clientOrigin] }))
@@ -28,7 +28,7 @@ export function createApp({ config, storage, aiRouter, countryOf, now = Date.now
 
   app.use('/api/listings', listingRoutes({ config, storage, log }))
 
-  app.use('/api/conversations', chatRoutes({ config, hub: chatHub, log, now }))
+  app.use('/api/conversations', chatRoutes({ config, hub: chatHub, log, now, schedule }))
 
   // Later tasks mount their routes here, above the two final handlers.
 

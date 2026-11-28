@@ -7,7 +7,7 @@ import { Listing } from '../listings/listingModel.js'
 import { FIELDS } from '../listings/listingRules.js'
 import { listingWords } from '../search/listingWords.js'
 
-const SAMPLES_EMAIL = 'samples@snapsell.invalid'
+export const SAMPLES_EMAIL = 'samples@snapsell.invalid'
 const KEPT_IN_STEP = ['title', 'description', 'category', 'condition', 'price', 'words', 'nameWords']
 
 function readSamples() {

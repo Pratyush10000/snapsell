@@ -5,6 +5,7 @@ import { chatStartLimiter, chatMessageLimiter } from '../rateLimits.js'
 import { Listing } from '../listings/listingModel.js'
 import { Conversation, Message } from './chatModels.js'
 import { scamWarnings } from './scamCheck.js'
+import { createDemoSeller } from './demoSeller.js'
 
 const LISTING_NOT_FOUND = { error: 'Listing not found.' }
 const CONVERSATION_NOT_FOUND = { error: 'Conversation not found.' }
@@ -36,9 +37,32 @@ export async function findMine(id, me) {
   return Conversation.findOne({ _id: id, $or: [{ buyer: me }, { seller: me }] })
 }
 
-export function chatRoutes({ config, hub, log, now }) {
+export function chatRoutes({ config, hub, log, now, schedule = setTimeout }) {
   const router = express.Router()
   const loggedIn = requireAuth(config.jwtSecret)
+
+  async function deliver(conversation, senderId, text) {
+    const at = new Date(now())
+    const saved = await Message.create({ conversation: conversation._id, sender: senderId, text, createdAt: at })
+    const isBuyer = String(conversation.buyer) === senderId
+    const other = String(isBuyer ? conversation.seller : conversation.buyer)
+    await Conversation.updateOne(
+      { _id: conversation._id },
+      { $set: { lastMessageAt: at, lastMessageText: text.slice(0, 100) }, $inc: { [isBuyer ? 'sellerUnread' : 'buyerUnread']: 1 } },
+    )
+    log('{"event":"chat_message"}')
+    const message = shapeMessage(saved, senderId, isBuyer)
+    try {
+      hub.sendToUser(senderId, 'message:new', { conversationId: conversation.id, message })
+      hub.sendToUser(other, 'message:new', { conversationId: conversation.id, message: { ...message, mine: false, warnings: warningsFor(text, !isBuyer) } })
+      hub.sendToUser(other, 'unread', { count: await unreadTotal(other) })
+    } catch {
+      log('{"event":"chat_push_failed"}')
+    }
+    return message
+  }
+
+  const demoSeller = createDemoSeller({ deliver, log, schedule })
 
   router.post('/', loggedIn, chatStartLimiter(), async (req, res, next) => {
     try {
@@ -121,23 +145,8 @@ export function chatRoutes({ config, hub, log, now }) {
       const raw = req.body?.text
       const text = typeof raw === 'string' ? raw.trim() : ''
       if (text.length < 1 || text.length > 1000) return res.status(400).json(BAD_TEXT)
-      const at = new Date(now())
-      const saved = await Message.create({ conversation: found._id, sender: me, text, createdAt: at })
-      const isBuyer = String(found.buyer) === me
-      const other = String(isBuyer ? found.seller : found.buyer)
-      await Conversation.updateOne(
-        { _id: found._id },
-        { $set: { lastMessageAt: at, lastMessageText: text.slice(0, 100) }, $inc: { [isBuyer ? 'sellerUnread' : 'buyerUnread']: 1 } },
-      )
-      log('{"event":"chat_message"}')
-      const message = shapeMessage(saved, me, isBuyer)
-      try {
-        hub.sendToUser(me, 'message:new', { conversationId: found.id, message })
-        hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false, warnings: warningsFor(text, !isBuyer) } })
-        hub.sendToUser(other, 'unread', { count: await unreadTotal(other) })
-      } catch {
-        log('{"event":"chat_push_failed"}')
-      }
+      const message = await deliver(found, me, text)
+      if (String(found.buyer) === me) await demoSeller.afterBuyerMessage(found)
       res.status(201).json({ message })
     } catch (err) {
       next(err)
