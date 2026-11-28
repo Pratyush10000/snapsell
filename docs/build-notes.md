@@ -214,6 +214,19 @@ Footer credit (copy exactly): This product includes GeoLite2 Data created by Max
 - **Its limit.** The look was checked in Chrome on a 1280 px desktop and a 390 px phone, using screenshots of a local copy of the app. It wasn't checked in Safari or Firefox, or with a real screen reader.
 - **Interview question:** "How did you make the UI look consistent without a framework?" Design tokens: a short list of named colours, sizes and corner styles at the top of one CSS file, used everywhere. Plus one memorable element, the price tag, instead of decoration on every page.
 
+## Step 26: Ready for recruiters
+
+- **Every feature in about a minute.** A visitor with no photo and no second browser can still try everything:
+  - "Use a sample photo" on the Sell page sends a bundled CC0 photo through the real AI, so it counts towards the same daily limits;
+  - three example searches sit under the search box;
+  - the "SnapSell Samples" seller replies automatically.
+- **The demo seller is honest and bounded.** When a buyer writes to a sample listing, the server waits 1.5 seconds, then sends the next of three scripted replies through the same code as every real message, so the reply arrives live. The first reply says it is automatic, and the second shows what a scam message looks like, so the warning appears. It never sends more than three replies per chat, and never two at once.
+- **A front page on GitHub.** `README.md` holds the pitch, a one-minute demo path, the measured AI scores, screenshots, a diagram and how to run the project. `LICENSE` makes the code MIT.
+- **Tests on every push.** `.github/workflows/tests.yml` runs the server tests, the website tests and the website build on GitHub, and the README shows a green or red badge.
+- **A link preview.** When the link is shared on LinkedIn or WhatsApp, it shows `client/public/og-image.png` with a title and a description. Vercel gives the build the site's address (`VERCEL_PROJECT_PRODUCTION_URL`), so the picture's address is complete with no setting to add.
+- **Its limit.** A recruiter who uses "Use a sample photo" spends one AI read of the day's free allowance, like any upload. The demo seller's replies are fixed text, not AI.
+- **Interview question:** "How did you make the project easy to evaluate?" I looked at it as a recruiter would: no photo at hand, no second account, no time. Then I made each feature tryable in one tap without faking anything. The sample photo goes to the real AI, and the demo replies go through the real chat.
+
 ## Runbook: going live and keeping it up
 
 This part is for the owner. Claude does not deploy, push or create accounts. Never paste a real password or key into this file; the `<...>` values below are placeholders.
@@ -267,6 +280,8 @@ This part is for the owner. Claude does not deploy, push or create accounts. Nev
 
 1. Do section A first.
 2. Create the empty repo under Pratyush10000, add the remote, and push (you do this yourself).
+3. Name the repo `snapsell`. The test badge in `README.md` points at `Pratyush10000/snapsell`; with another name, change the two links in the badge line.
+4. After the push, open the repo's **Actions** tab. The "Tests" run should finish green in a few minutes.
 
 ### F. Create the Render web service
 
@@ -413,3 +428,12 @@ When an update changes both the server and the website, let the Render deploy fi
 Going back to an older version after shelf listings exist only works one way: the older server can't rebuild its old database indexes, so it won't start. Fix forward instead.
 
 The sample listings are added, and kept in step with server/seed/samples.json, every time the server starts. Deleting a sample listing is safe; the next start adds it back.
+
+Once the site is live, put its link in `README.md`, in place of "_link coming soon_".
+
+### R. Keep the free server awake (optional)
+
+1. Sign up for a free uptime checker, such as cron-job.org or UptimeRobot.
+2. Make it open `https://<render-address>/api/health` every 10 minutes.
+3. Then visitors don't wait a minute for the server to wake up.
+4. One always-awake server uses about 730 hours a month. Check on Render's pricing page that this still fits in the free plan's monthly hours before you turn it on.
