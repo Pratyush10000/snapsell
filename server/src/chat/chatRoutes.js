@@ -4,6 +4,7 @@ import { requireAuth } from '../auth/requireAuth.js'
 import { chatStartLimiter, chatMessageLimiter } from '../rateLimits.js'
 import { Listing } from '../listings/listingModel.js'
 import { Conversation, Message } from './chatModels.js'
+import { scamWarnings } from './scamCheck.js'
 
 const LISTING_NOT_FOUND = { error: 'Listing not found.' }
 const CONVERSATION_NOT_FOUND = { error: 'Conversation not found.' }
@@ -20,7 +21,13 @@ export async function unreadTotal(userId) {
   return (buyerSide[0]?.total ?? 0) + (sellerSide[0]?.total ?? 0)
 }
 
-const shapeMessage = (m, me) => ({ id: m.id, text: m.text, mine: String(m.sender) === me, createdAt: m.createdAt.toISOString() })
+const shapeMessage = (m, me) => ({
+  id: m.id,
+  text: m.text,
+  mine: String(m.sender) === me,
+  createdAt: m.createdAt.toISOString(),
+  warnings: String(m.sender) === me ? [] : scamWarnings(m.text),
+})
 
 export async function findMine(id, me) {
   if (typeof id !== 'string' || !mongoose.isValidObjectId(id)) return null
@@ -124,7 +131,7 @@ export function chatRoutes({ config, hub, log, now }) {
       const message = shapeMessage(saved, me)
       try {
         hub.sendToUser(me, 'message:new', { conversationId: found.id, message })
-        hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false } })
+        hub.sendToUser(other, 'message:new', { conversationId: found.id, message: { ...message, mine: false, warnings: scamWarnings(text) } })
         hub.sendToUser(other, 'unread', { count: await unreadTotal(other) })
       } catch {
         log('{"event":"chat_push_failed"}')
