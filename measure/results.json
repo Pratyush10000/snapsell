@@ -1,0 +1,457 @@
+[
+  {
+    "file": "measure/photos/leather-sofa.jpg",
+    "kind": "one",
+    "expected": "Furniture",
+    "alsoAccepted": [],
+    "actual": "Furniture",
+    "provider": "gemini",
+    "ms": 2145
+  },
+  {
+    "file": "measure/photos/crt-television.jpg",
+    "kind": "one",
+    "expected": "Electronics",
+    "alsoAccepted": [],
+    "actual": "Electronics",
+    "provider": "gemini",
+    "ms": 2630
+  },
+  {
+    "file": "measure/photos/canon-camera.jpg",
+    "kind": "one",
+    "expected": "Electronics",
+    "alsoAccepted": [],
+    "actual": "Electronics",
+    "provider": "gemini",
+    "ms": 2607
+  },
+  {
+    "file": "measure/photos/surface-tablet.jpg",
+    "kind": "one",
+    "expected": "Mobiles & Tablets",
+    "alsoAccepted": [],
+    "actual": "Mobiles & Tablets",
+    "provider": "gemini",
+    "ms": 3048
+  },
+  {
+    "file": "measure/photos/basic-phone.jpg",
+    "kind": "one",
+    "expected": "Mobiles & Tablets",
+    "alsoAccepted": [],
+    "actual": "Mobiles & Tablets",
+    "provider": "gemini",
+    "ms": 2313
+  },
+  {
+    "file": "measure/photos/desk-books-laptop.jpg",
+    "kind": "many",
+    "expected": 6,
+    "alsoAccepted": [],
+    "actual": 5,
+    "provider": "gemini",
+    "ms": 5800
+  },
+  {
+    "file": "measure/photos/smartphone-apps.jpg",
+    "kind": "one",
+    "expected": "Mobiles & Tablets",
+    "alsoAccepted": [],
+    "actual": "Mobiles & Tablets",
+    "provider": "gemini",
+    "ms": 1950
+  },
+  {
+    "file": "measure/photos/notebook-stack.jpg",
+    "kind": "one",
+    "expected": "Books & Stationery",
+    "alsoAccepted": [],
+    "actual": "Books & Stationery",
+    "provider": "gemini",
+    "ms": 1728
+  },
+  {
+    "file": "measure/photos/diary-and-pen.jpg",
+    "kind": "one",
+    "expected": "Books & Stationery",
+    "alsoAccepted": [],
+    "actual": "Books & Stationery",
+    "provider": "gemini",
+    "ms": 3328
+  },
+  {
+    "file": "measure/photos/hardcover-book.jpg",
+    "kind": "one",
+    "expected": "Books & Stationery",
+    "alsoAccepted": [],
+    "actual": "Books & Stationery",
+    "provider": "gemini",
+    "ms": 2093
+  },
+  {
+    "file": "measure/photos/cream-shirt.jpg",
+    "kind": "one",
+    "expected": "Clothing & Footwear",
+    "alsoAccepted": [],
+    "actual": "Clothing & Footwear",
+    "provider": "gemini",
+    "ms": 2448
+  },
+  {
+    "file": "measure/photos/desk-nikon-camera.jpg",
+    "kind": "many",
+    "expected": 6,
+    "alsoAccepted": [],
+    "actual": 6,
+    "provider": "gemini",
+    "ms": 4876
+  },
+  {
+    "file": "measure/photos/navy-sneakers.jpg",
+    "kind": "one",
+    "expected": "Clothing & Footwear",
+    "alsoAccepted": [],
+    "actual": "Clothing & Footwear",
+    "provider": "gemini",
+    "ms": 2474
+  },
+  {
+    "file": "measure/photos/pink-running-shoes.jpg",
+    "kind": "one",
+    "expected": "Clothing & Footwear",
+    "alsoAccepted": [],
+    "actual": "Clothing & Footwear",
+    "provider": "gemini",
+    "ms": 2670
+  },
+  {
+    "file": "measure/photos/blue-iron-kettle.jpg",
+    "kind": "one",
+    "expected": "Home & Kitchen",
+    "alsoAccepted": [],
+    "actual": "Home & Kitchen",
+    "provider": "gemini",
+    "ms": 3108
+  },
+  {
+    "file": "measure/photos/stand-mixer.jpg",
+    "kind": "one",
+    "expected": "Home & Kitchen",
+    "alsoAccepted": [],
+    "actual": "Home & Kitchen",
+    "provider": "gemini",
+    "ms": 2215
+  },
+  {
+    "file": "measure/photos/adidas-football.jpg",
+    "kind": "one",
+    "expected": "Sports & Fitness",
+    "alsoAccepted": [],
+    "actual": "Sports & Fitness",
+    "provider": "gemini",
+    "ms": 2640
+  },
+  {
+    "file": "measure/photos/desk-monitor-setup.jpg",
+    "kind": "many",
+    "expected": 7,
+    "alsoAccepted": [],
+    "actual": 5,
+    "provider": "gemini",
+    "ms": 3431
+  },
+  {
+    "file": "measure/photos/worn-football.jpg",
+    "kind": "one",
+    "expected": "Sports & Fitness",
+    "alsoAccepted": [],
+    "actual": "Sports & Fitness",
+    "provider": "gemini",
+    "ms": 2150
+  },
+  {
+    "file": "measure/photos/vintage-pram.jpg",
+    "kind": "one",
+    "expected": "Toys & Baby",
+    "alsoAccepted": [],
+    "actual": "Toys & Baby",
+    "provider": "gemini",
+    "ms": 2450
+  },
+  {
+    "file": "measure/photos/blue-teddy-bear.jpg",
+    "kind": "one",
+    "expected": "Toys & Baby",
+    "alsoAccepted": [],
+    "actual": "Toys & Baby",
+    "provider": "gemini",
+    "ms": 2026
+  },
+  {
+    "file": "measure/photos/building-bricks.jpg",
+    "kind": "one",
+    "expected": "Toys & Baby",
+    "alsoAccepted": [],
+    "actual": "Toys & Baby",
+    "provider": "gemini",
+    "ms": 2919
+  },
+  {
+    "file": "measure/photos/car-spare-wheel.jpg",
+    "kind": "one",
+    "expected": "Cycles & Vehicle Parts",
+    "alsoAccepted": [],
+    "actual": "Cycles & Vehicle Parts",
+    "provider": "gemini",
+    "ms": 3337
+  },
+  {
+    "file": "measure/photos/clothes-flatlay.jpg",
+    "kind": "many",
+    "expected": 6,
+    "alsoAccepted": [],
+    "actual": 7,
+    "provider": "gemini",
+    "ms": 3757
+  },
+  {
+    "file": "measure/photos/bike-rear-rack.jpg",
+    "kind": "one",
+    "expected": "Cycles & Vehicle Parts",
+    "alsoAccepted": [],
+    "actual": "Cycles & Vehicle Parts",
+    "provider": "gemini",
+    "ms": 2419
+  },
+  {
+    "file": "measure/photos/road-bike-wheels.jpg",
+    "kind": "one",
+    "expected": "Cycles & Vehicle Parts",
+    "alsoAccepted": [],
+    "actual": "Cycles & Vehicle Parts",
+    "provider": "gemini",
+    "ms": 2606
+  },
+  {
+    "file": "measure/photos/analog-wristwatch.jpg",
+    "kind": "one",
+    "expected": "Other",
+    "alsoAccepted": [
+      "Clothing & Footwear"
+    ],
+    "actual": "Clothing & Footwear",
+    "provider": "gemini",
+    "ms": 1750
+  },
+  {
+    "file": "measure/photos/pocket-watch.jpg",
+    "kind": "one",
+    "expected": "Other",
+    "alsoAccepted": [
+      "Clothing & Footwear"
+    ],
+    "actual": "Other",
+    "provider": "gemini",
+    "ms": 2430
+  },
+  {
+    "file": "measure/photos/terracotta-plant-pots.jpg",
+    "kind": "one",
+    "expected": "Other",
+    "alsoAccepted": [
+      "Home & Kitchen"
+    ],
+    "actual": "Home & Kitchen",
+    "provider": "gemini",
+    "ms": 2848
+  },
+  {
+    "file": "measure/photos/camera-cup-notebook.jpg",
+    "kind": "many",
+    "expected": 3,
+    "alsoAccepted": [],
+    "actual": 3,
+    "provider": "gemini",
+    "ms": 4031
+  },
+  {
+    "file": "measure/photos/red-umbrella.jpg",
+    "kind": "one",
+    "expected": "Other",
+    "alsoAccepted": [
+      "Clothing & Footwear"
+    ],
+    "actual": "Other",
+    "provider": "gemini",
+    "ms": 2792
+  },
+  {
+    "file": "server/seed/photos/table-lamp.jpg",
+    "kind": "one",
+    "expected": "Home & Kitchen",
+    "alsoAccepted": [],
+    "actual": "Home & Kitchen",
+    "provider": "gemini",
+    "ms": 1950
+  },
+  {
+    "file": "server/seed/photos/study-table-wooden.jpg",
+    "kind": "one",
+    "expected": "Furniture",
+    "alsoAccepted": [
+      "Electronics"
+    ],
+    "actual": "Furniture",
+    "provider": "gemini",
+    "ms": 1652
+  },
+  {
+    "file": "server/seed/photos/study-table-metal.jpg",
+    "kind": "one",
+    "expected": "Furniture",
+    "alsoAccepted": [
+      "Electronics"
+    ],
+    "actual": "Electronics",
+    "provider": "gemini",
+    "ms": 3158
+  },
+  {
+    "file": "server/seed/photos/study-table-simple.jpg",
+    "kind": "one",
+    "expected": "Furniture",
+    "alsoAccepted": [
+      "Electronics"
+    ],
+    "actual": "Electronics",
+    "provider": "gemini",
+    "ms": 1936
+  },
+  {
+    "file": "measure/photos/shelf-plants-shakers.jpg",
+    "kind": "many",
+    "expected": 4,
+    "alsoAccepted": [],
+    "actual": 4,
+    "provider": "gemini",
+    "ms": 3176
+  },
+  {
+    "file": "server/seed/photos/office-chair.jpg",
+    "kind": "one",
+    "expected": "Furniture",
+    "alsoAccepted": [],
+    "actual": "Furniture",
+    "provider": "gemini",
+    "ms": 2654
+  },
+  {
+    "file": "server/seed/photos/laptop.jpg",
+    "kind": "one",
+    "expected": "Electronics",
+    "alsoAccepted": [],
+    "actual": "Electronics",
+    "provider": "gemini",
+    "ms": 2174
+  },
+  {
+    "file": "server/seed/photos/headphones.jpg",
+    "kind": "one",
+    "expected": "Electronics",
+    "alsoAccepted": [],
+    "actual": "Electronics",
+    "provider": "gemini",
+    "ms": 2205
+  },
+  {
+    "file": "server/seed/photos/smartphone.jpg",
+    "kind": "one",
+    "expected": "Mobiles & Tablets",
+    "alsoAccepted": [],
+    "actual": "Mobiles & Tablets",
+    "provider": "gemini",
+    "ms": 2147
+  },
+  {
+    "file": "server/seed/photos/books.jpg",
+    "kind": "one",
+    "expected": "Books & Stationery",
+    "alsoAccepted": [],
+    "actual": "Home & Kitchen",
+    "provider": "gemini",
+    "ms": 2128
+  },
+  {
+    "file": "measure/photos/radio-shelves.jpg",
+    "kind": "many",
+    "expected": 8,
+    "alsoAccepted": [],
+    "actual": 6,
+    "provider": "gemini",
+    "ms": 4490
+  },
+  {
+    "file": "server/seed/photos/shoes.jpg",
+    "kind": "one",
+    "expected": "Clothing & Footwear",
+    "alsoAccepted": [],
+    "actual": "Clothing & Footwear",
+    "provider": "gemini",
+    "ms": 2793
+  },
+  {
+    "file": "server/seed/photos/pressure-cooker.jpg",
+    "kind": "one",
+    "expected": "Home & Kitchen",
+    "alsoAccepted": [],
+    "actual": "Home & Kitchen",
+    "provider": "gemini",
+    "ms": 2425
+  },
+  {
+    "file": "server/seed/photos/dumbbells.jpg",
+    "kind": "one",
+    "expected": "Sports & Fitness",
+    "alsoAccepted": [],
+    "actual": "Sports & Fitness",
+    "provider": "gemini",
+    "ms": 2345
+  },
+  {
+    "file": "server/seed/photos/toy-car.jpg",
+    "kind": "one",
+    "expected": "Toys & Baby",
+    "alsoAccepted": [],
+    "actual": "Toys & Baby",
+    "provider": "gemini",
+    "ms": 3535
+  },
+  {
+    "file": "server/seed/photos/bicycle.jpg",
+    "kind": "one",
+    "expected": "Cycles & Vehicle Parts",
+    "alsoAccepted": [],
+    "actual": "Cycles & Vehicle Parts",
+    "provider": "gemini",
+    "ms": 2919
+  },
+  {
+    "file": "measure/photos/desk-typewriter.jpg",
+    "kind": "many",
+    "expected": 3,
+    "alsoAccepted": [],
+    "actual": 2,
+    "provider": "gemini",
+    "ms": 2786
+  },
+  {
+    "file": "server/seed/photos/guitar.jpg",
+    "kind": "one",
+    "expected": "Other",
+    "alsoAccepted": [],
+    "actual": "Electronics",
+    "provider": "gemini",
+    "ms": 2286
+  }
+]
